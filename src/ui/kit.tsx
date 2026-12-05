@@ -1,0 +1,161 @@
+import { router, usePathname } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { useT } from '../lib/i18n';
+import { C, F } from '../theme';
+
+const ICONS = {
+  back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
+  swap: 'M4 8h13l-3-3M20 16H7l3 3', check: 'M5 13l4 4L19 7', speak: 'M4 10v4h4l5 4V6l-5 4zM17 9c1.5 1.7 1.5 4.3 0 6', play: 'M8 6l10 6-10 6z',
+  today: 'M4 11l8-7 8 7v9H4z', week: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', feed: 'M5 5h14v14H5zM8 10h8M8 14h5',
+  ration: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0', home: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c0-4 3-6 7-6s7 2 7 6',
+};
+export type IconName = keyof typeof ICONS;
+export function Icon({ name, size = 22, color = C.text }: { name: IconName; size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={ICONS[name]} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+export function T({ children, style, v = 'body', numberOfLines }: { children: ReactNode; style?: StyleProp<TextStyle>; v?: 'h1' | 'h2' | 'body' | 'sub' | 'label'; numberOfLines?: number }) {
+  return <Text numberOfLines={numberOfLines} style={[styles[v], style]}>{children}</Text>;
+}
+
+export function Mark({ nonVeg }: { nonVeg: boolean }) {
+  const color = nonVeg ? C.nonveg : C.veg;
+  return (
+    <View accessibilityLabel={nonVeg ? 'Non-veg' : 'Veg'}>
+      <Svg width={14} height={14} viewBox="0 0 16 16">
+        <Rect x={1} y={1} width={14} height={14} rx={3} fill="#FFFFFF" stroke={color} strokeWidth={1.5} />
+        {nonVeg ? <Path d="M8 4l4 7H4z" fill={color} /> : <Circle cx={8} cy={8} r={4} fill={color} />}
+      </Svg>
+    </View>
+  );
+}
+
+/** `side` and `below` sit outside the pressable area, so buttons are never nested inside a button. */
+export function Card({ children, onPress, style, label, side, below }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; label?: string; side?: ReactNode; below?: ReactNode }) {
+  if (onPress && (side || below)) {
+    return (
+      <View style={[styles.card, style]}>
+        <View style={styles.row}>
+          <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.7 }]}>{children}</Pressable>
+          {side}
+        </View>
+        {below}
+      </View>
+    );
+  }
+  if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.7 }]}>
+      {children}
+    </Pressable>
+  );
+}
+
+export function Btn({ title, onPress, kind = 'primary', disabled }: { title: string; onPress: () => void; kind?: 'primary' | 'outline' | 'link'; disabled?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.btn, kind === 'primary' && { backgroundColor: pressed ? C.greenDark : C.green }, kind === 'outline' && styles.outline, kind === 'link' && { height: 44 }, disabled && { opacity: 0.4 }]}>
+      <Text style={[styles.btnText, kind !== 'primary' && { color: C.green }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Chip({ label, on, onPress, warn }: { label: string; on: boolean; onPress: () => void; warn?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
+      style={[styles.chip, on && { backgroundColor: warn ? C.warnTint : C.tint, borderColor: warn ? C.nonveg : C.green }]}>
+      <Text style={styles.chipText}>{label}</Text>
+    </Pressable>
+  );
+}
+export const Wrap = ({ children }: { children: ReactNode }) => <View style={styles.wrap}>{children}</View>;
+export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[styles.row, style]}>{children}</View>;
+
+export function IconBtn({ name, label, onPress, color }: { name: IconName; label: string; onPress: () => void; color?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.iconBtn}>
+      <Icon name={name} color={color} />
+    </Pressable>
+  );
+}
+
+export function Field(props: TextInputProps & { label: string }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{props.label}</T>
+      <TextInput placeholderTextColor="#8A978E" accessibilityLabel={props.label} {...props} style={styles.input} />
+    </View>
+  );
+}
+
+const TABS: { path: '/today' | '/week' | '/feed' | '/ration' | '/home'; label: string; icon: IconName }[] = [
+  { path: '/today', label: 'Today', icon: 'today' }, { path: '/week', label: 'Week', icon: 'week' },
+  { path: '/feed', label: 'Feed', icon: 'feed' }, { path: '/ration', label: 'Ration', icon: 'ration' },
+  { path: '/home', label: 'My home', icon: 'home' },
+];
+function TabBar() {
+  const path = usePathname();
+  const t = useT();
+  return (
+    <View style={styles.tabs}>
+      {TABS.map((tab) => {
+        const color = path === tab.path ? C.green : C.sub;
+        return (
+          <Pressable key={tab.path} accessibilityRole="tab" accessibilityState={{ selected: path === tab.path }} onPress={() => router.replace(tab.path)} style={styles.tab}>
+            <Icon name={tab.icon} color={color} />
+            <Text style={[styles.tabText, { color }]}>{t(tab.label)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+export function Screen({ children, title, kicker, back, tabs, footer }: { children: ReactNode; title?: string; kicker?: string; back?: boolean; tabs?: boolean; footer?: ReactNode }) {
+  const t = useT();
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {back && <View style={{ marginLeft: -10 }}><IconBtn name="back" label={t('Back')} onPress={goBack} /></View>}
+        {kicker ? <T v="label">{kicker}</T> : null}
+        {title ? <T v="h1">{title}</T> : null}
+        {children}
+      </ScrollView>
+      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      {tabs ? <TabBar /> : null}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: C.ground, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  content: { padding: 20, gap: 12 },
+  footer: { paddingHorizontal: 20, paddingVertical: 8, gap: 6 },
+  h1: { fontFamily: F.head, fontSize: 30, lineHeight: 38, color: C.text },
+  h2: { fontFamily: F.headSemi, fontSize: 19, lineHeight: 26, color: C.text, marginTop: 4 },
+  body: { fontFamily: F.body, fontSize: 15, lineHeight: 22, color: C.text },
+  sub: { fontFamily: F.body, fontSize: 13, lineHeight: 19, color: C.sub },
+  label: { fontFamily: F.semi, fontSize: 13, lineHeight: 19, color: C.sub },
+  card: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
+  btn: { height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  outline: { backgroundColor: C.card, borderWidth: 1, borderColor: C.chipBorder },
+  btnText: { fontFamily: F.semi, fontSize: 16, color: '#FFFFFF' },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card, justifyContent: 'center' },
+  chipText: { fontFamily: F.medium, fontSize: 14, color: C.text },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card, paddingHorizontal: 14, fontFamily: F.body, fontSize: 15, color: C.text },
+  tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabText: { fontFamily: F.medium, fontSize: 11 },
+});

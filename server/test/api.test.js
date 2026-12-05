@@ -1,0 +1,51 @@
+// Runs against a real MySQL when TEST_DB_* is set; otherwise only the checks that need no database.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createApp } from '../app.js';
+
+const noDb = { query: async () => { throw new Error('no db in this test'); } };
+async function call(app, method, path, body, token) {
+  const server = app.listen(0);
+  const { port } = server.address();
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}${path}`, {
+      method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  } finally { server.close(); }
+}
+
+test('rejects missing token and bad input without touching the database', async () => {
+  const app = createApp(noDb);
+  assert.equal((await call(app, 'GET', '/homes/me')).status, 401);
+  assert.equal((await call(app, 'GET', '/cook/today')).status, 401);
+  assert.equal((await call(app, 'POST', '/homes', { name: '' })).status, 400);
+  assert.equal((await call(app, 'GET', '/nope')).status, 404);
+});
+
+const env = process.env;
+test('full family and cook flow', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to run against MySQL' }, async () => {
+  const mysql = (await import('mysql2/promise')).default;
+  const { readFile } = await import('node:fs/promises');
+  const db = mysql.createPool({ host: env.TEST_DB_HOST, user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_DB_NAME, multipleStatements: true, dateStrings: ['DATE'] });
+  await db.query(await readFile(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const app = createApp(db);
+  const home = (await call(app, 'POST', '/homes', { name: 'Sharma' })).body;
+  const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const meal = { breakfast: ['poha'], lunch: ['rajma', 'rice'], dinner: ['dalfry', 'phulka'] };
+  assert.equal((await call(app, 'PUT', '/homes/me/week', { week: Array(7).fill(meal), weekStart: day, prefs: { adults: 2, kids: 2 } }, home.token)).status, 200);
+  const { code } = (await call(app, 'POST', '/homes/me/invites', { cookName: 'Sunita' }, home.token)).body;
+  const cook = (await call(app, 'POST', '/cook/join', { code }, null)).body;
+  assert.equal((await call(app, 'POST', '/cook/join', { code })).status, 404, 'code is single-use');
+  const menu = (await call(app, 'GET', '/cook/today', null, cook.token)).body;
+  assert.deepEqual(menu.homes[0].menu, meal);
+  assert.equal(menu.homes[0].people, 4);
+  await call(app, 'POST', `/cook/homes/${home.homeId}/report`, { done: { breakfast: true }, finished: ['curd'] }, cook.token);
+  const status = (await call(app, 'GET', '/homes/me', null, home.token)).body;
+  assert.ok(status.today[0].seenAt);
+  assert.deepEqual(status.today[0].finished, ['curd']);
+  assert.equal((await call(app, 'POST', '/cook/homes/999999/report', { done: {} }, cook.token)).status, 404);
+  await call(app, 'DELETE', '/homes/me', null, home.token);
+  await db.end();
+});

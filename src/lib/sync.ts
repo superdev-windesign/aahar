@@ -1,0 +1,74 @@
+import { api, online } from './api';
+import { iso } from './dates';
+import { useStore, type Cook } from './store';
+
+type HomeStatus = {
+  cooks: { id: number; name: string; lang: 'hi' | 'en'; canReport: boolean }[];
+  today: { cookId: number; seenAt: string | null; done: Record<string, boolean>; finished: string[] }[];
+};
+
+let creating: Promise<string> | null = null;
+/** Creates this family's home on the server the first time it is needed. */
+async function homeToken(): Promise<string> {
+  const s = useStore.getState();
+  if (s.homeToken) return s.homeToken;
+  creating ??= api<{ token: string }>('POST', '/homes', { name: 'My home' })
+    .then((r) => { useStore.getState().set({ homeToken: r.token }); return r.token; })
+    .finally(() => { creating = null; });
+  return creating;
+}
+
+export async function pushWeek() {
+  const { week, weekStart, prefs, onboarded } = useStore.getState();
+  if (!online || !onboarded || week.length !== 7 || !weekStart) return;
+  await api('PUT', '/homes/me/week', { week, weekStart, prefs }, await homeToken());
+}
+
+/** Pulls today's cook report into the family's view. */
+export async function refreshHome() {
+  const { homeToken: token } = useStore.getState();
+  if (!online || !token) return;
+  const r = await api<HomeStatus>('GET', '/homes/me', undefined, token);
+  const seen = r.today.some((t) => t.seenAt);
+  const finished = [...new Set(r.today.flatMap((t) => t.finished))];
+  const s = useStore.getState();
+  s.set({ finished, cookSeen: seen ? iso(new Date()) : s.cookSeen });
+  if (!r.cooks.length && s.cook) s.set({ cook: { ...s.cook, linked: false } });
+  if (r.cooks.length && s.cook && !s.cook.linked) s.set({ cook: { ...s.cook, linked: true } });
+}
+
+export async function createInvite(c: Cook): Promise<string> {
+  await pushWeek();
+  const r = await api<{ code: string }>('POST', '/homes/me/invites', { cookName: c.name, lang: c.lang, canReport: c.canReport }, await homeToken());
+  return r.code;
+}
+
+export async function clearFinished(item: string) {
+  const { homeToken: token } = useStore.getState();
+  if (online && token) await api('DELETE', `/homes/me/finished/${encodeURIComponent(item)}`, undefined, token);
+}
+
+export async function eraseHome() {
+  const { homeToken: token } = useStore.getState();
+  if (online && token) await api('DELETE', '/homes/me', undefined, token);
+}
+
+/** Pilot usage log. Never blocks or fails the app. */
+export function logEvent(name: string, data?: unknown) {
+  const { homeToken: home, cookToken: cook } = useStore.getState();
+  if (!online) return;
+  if (home) api('POST', '/events', { name, data }, home).catch(() => {});
+  else if (cook) api('POST', '/cook/events', { name, data }, cook).catch(() => {});
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** Sends the week to the server shortly after it changes. Call once at start. */
+export function startSync() {
+  if (!online) return () => {};
+  pushWeek().catch(() => {});
+  return useStore.subscribe((s, prev) => {
+    if (s.week === prev.week && s.onboarded === prev.onboarded && s.prefs === prev.prefs) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { pushWeek().catch(() => {}); if (s.week !== prev.week) logEvent('week_changed'); }, 1500);
+  });
+}

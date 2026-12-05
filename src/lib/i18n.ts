@@ -1,0 +1,36 @@
+import { useStore } from './store';
+import type { Recipe } from '../data/recipes';
+
+// English text is the key. Anything missing falls back to English.
+const HI: Record<string, string> = {
+  'Aaj kya banau? Sorted for the week.': 'आज क्या बनाऊँ? पूरा हफ़्ता तय।',
+  'Your family sets its food choices once. Your cook sees the menu in her language.': 'परिवार अपनी पसंद एक बार बताए। कुक अपनी भाषा में मेनू देखे।',
+  'Continue with phone number': 'फ़ोन नंबर से आगे बढ़ें', 'Continue with Google': 'Google से आगे बढ़ें', 'Continue with Apple': 'Apple से आगे बढ़ें',
+  'I am a cook and I have an invite': 'मैं कुक हूँ और मेरे पास निमंत्रण है',
+  'Language': 'भाषा', 'Next': 'आगे', 'Skip': 'छोड़ें', 'Back': 'वापस', 'Done': 'हो गया',
+  'What does your family eat?': 'आपका परिवार क्या खाता है?', 'Who are we cooking for?': 'खाना किसके लिए बनेगा?', 'What do you like to eat?': 'आपको क्या पसंद है?',
+  'Which days are non-veg?': 'किस दिन नॉन-वेज?', 'No onion, no garlic': 'बिना प्याज़-लहसुन',
+  'Adults': 'बड़े', 'Children': 'बच्चे', 'Seniors': 'बुज़ुर्ग', 'Any health focus?': 'सेहत का कोई ध्यान?', 'Never put these in the plan': 'ये कभी न रखें',
+  'Cuisines at home': 'घर का खाना', 'Family favourites': 'परिवार की पसंद', 'Cooking time for one meal': 'एक बार का पकाने का समय',
+  'Create my week': 'मेरा हफ़्ता बनाएं', 'I will build it myself': 'मैं खुद बनाऊँगा',
+  'Your week is ready': 'आपका हफ़्ता तैयार है', 'Continue': 'आगे बढ़ें', 'Change my answers': 'जवाब बदलें', 'What this plan follows': 'यह प्लान क्या मानता है',
+  'Add your cook': 'अपनी कुक जोड़ें', 'Add my cook': 'कुक जोड़ें', 'Skip for now': 'अभी छोड़ें',
+  "Today's menu": 'आज का मेनू', 'Breakfast': 'नाश्ता', 'Lunch': 'दोपहर', 'Dinner': 'रात', 'Per adult today': 'आज प्रति वयस्क',
+  'Today': 'आज', 'Week': 'हफ़्ता', 'Feed': 'नया', 'Ration': 'राशन', 'My home': 'मेरा घर',
+  'Remake week': 'हफ़्ता फिर बनाएं', 'Swap': 'बदलें', 'Add a dish': 'डिश जोड़ें', 'Add my own dish': 'अपनी डिश जोड़ें', 'Use this': 'यही रखें', 'Show 4 more': '4 और दिखाएं',
+  'Ingredients': 'सामग्री', 'Steps': 'तरीका', 'Servings': 'कितने लोग', 'Watch the video': 'वीडियो देखें', 'Send to cook': 'कुक को भेजें',
+  'Health this week': 'इस हफ़्ते की सेहत', 'Two small fixes': 'दो छोटे सुधार', 'Fix my week': 'हफ़्ता सुधारें',
+  'Whole month': 'पूरा महीना', 'Fresh this week': 'इस हफ़्ते ताज़ा', 'Share list on WhatsApp': 'WhatsApp पर सूची भेजें', 'Tick what you already have at home.': 'जो घर में है उस पर निशान लगाएं।',
+  'New this week': 'इस हफ़्ते नया', 'Add to my week': 'हफ़्ते में जोड़ें',
+  'Food choices': 'खाने की पसंद', 'Family and health': 'परिवार और सेहत', 'Taste and time': 'स्वाद और समय', 'Occasions I follow': 'मेरे त्योहार', 'Download my data': 'मेरा डेटा लें',
+  'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
+};
+
+export function useT() {
+  const lang = useStore((s) => s.lang);
+  return (s: string) => (lang === 'hi' ? HI[s] ?? s : s);
+}
+export function useDishName() {
+  const lang = useStore((s) => s.lang);
+  return (r: Recipe) => (lang === 'hi' ? r.hi : r.name);
+}
