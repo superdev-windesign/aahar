@@ -1,6 +1,6 @@
 # Aahar frontend
 
-How the Aahar app is built. It covers the stack, folders, screens, state, data, logic, the design system, server sync, sign-in, and how to run, test and build. The backend is described in `server/README.md`.
+How the Aahar app is built. It covers the stack, folders, screens, state, data, logic, the design system, server sync, sign-in, and how to run, test and build. Section 14 covers the app's design structure: layers, navigation map, screen wireframes, layout sizes, states and interaction patterns. The backend is described in `BACKEND.md`.
 
 Status as of 5 December 2026:
 - Checked in the web preview and against the live API. Not yet run on a real phone.
@@ -348,3 +348,393 @@ npx expo-doctor            # dependency check
 | App ID `com.aahar.app` is a placeholder | Decide before the first store build |
 | No dark mode | Not planned for the pilot |
 | No phone OTP sign-in | Skipped for the pilot. Google sign-in instead. |
+
+---
+
+## 14. Application design structure
+
+How the app is put together, from the code layers down to the size of a button.
+
+### 14.1 Layers
+
+Each layer may only use the layers below it.
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ Screens         src/app/**        what the person sees       │
+│   use: ui, lib, data                                         │
+├──────────────────────────────────────────────────────────────┤
+│ UI kit          src/ui/*          Screen, Card, Btn, Chip,   │
+│   use: theme, lib/i18n            Dish, SetupStep …          │
+├──────────────────────────────────────────────────────────────┤
+│ Logic & state   src/lib/*         store, planner, nutrition, │
+│   use: data, api                  ration, sync, cook, google │
+├──────────────────────────────────────────────────────────────┤
+│ Data            src/data/*        ingredients, recipes,      │
+│   use: nothing                    festivals (bundled)        │
+├──────────────────────────────────────────────────────────────┤
+│ Server          lib/api.ts →      Hostinger API + MySQL      │
+│                 BACKEND.md        (optional: offline works)  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+**Rules**
+- **Screens:**
+  - They hold no maths. Planning, nutrition and ration totals come from `lib`.
+  - They hold almost no styling. Sizes and colours come from the kit and `theme.ts`.
+  - They call `useStore` for state. For the server, the family side goes through `lib/sync` and the cook side through `lib/cook`. The exceptions are `cook/join` and the cook erase button, which call `api()` directly.
+- **`lib`:** has no React Native UI imports. That's why `tests/logic.test.ts` can run the planner in plain Node.
+- **`data`:** plain constants. Changing a recipe never needs a code change anywhere else.
+
+### 14.2 Navigation map
+
+```mermaid
+flowchart TD
+  index["/ (index)"] -->|not set up| welcome
+  index -->|set up| today
+
+  subgraph Setup
+    welcome["/welcome"] -->|Google or continue| diet["/diet · step 1"]
+    welcome -->|returning Google account| today
+    welcome -->|I am a cook| cookjoin
+    welcome -. chip .-> language["/language"]
+    diet --> family["/family · step 2"] --> taste["/taste · step 3"]
+    diet -. Skip .-> ready
+    family -. Skip .-> ready
+    taste -->|Create my week| ready["/ready"]
+    taste -->|Build it myself| week
+    ready --> addcook["/add-cook"]
+    addcook -->|Add my cook| invite
+    addcook -->|Skip| today
+  end
+
+  subgraph Tabs["Family tabs (bottom bar)"]
+    today["/today"]
+    week["/week"]
+    feed["/feed"]
+    ration["/ration"]
+    home["/home"]
+  end
+
+  today --> recipe["/recipe/[id]"]
+  today --> swap["/swap?day&slot"]
+  today --> occasion["/occasion?id"]
+  today --> health["/health"]
+  today --> invite["/invite-cook"]
+  today --> cook
+  week --> swap
+  swap --> adddish["/add-dish"]
+  feed --> recipe
+  recipe -->|Add to my week| weekadd["/week?add=id (picker)"]
+  feed -->|Add to my week| weekadd
+  health -->|Fix my week| week
+  home -->|edit=1| diet
+  home --> invite
+  home --> occasion
+  home --> cook
+
+  subgraph Cook["Cook side"]
+    cookjoin["/cook/join"] --> cook["/cook"]
+    cook --> cookday["/cook/day?homeId"]
+    cook -->|Add another home| cookjoin
+  end
+```
+
+**How each kind of link moves**
+| Move | Method | Effect |
+|---|---|---|
+| Tab bar | `router.replace` | Tabs don't pile up in history. Back from a tab leaves the app section rather than walking through tabs. |
+| Into a detail (recipe, swap, invite) | `router.push` | Back returns to where you were. |
+| Finishing setup | `dismissAll` + `replace('/today')` | Setup can't be reached with Back. |
+| Back arrow | `goBack()` | Back if possible, else `/` (safe for deep links and web reloads). |
+| Picker mode | `router.setParams({ add: '' })` | `/week?add=id` turns the week into "where should this dish go?". Cancel clears the parameter without leaving. |
+
+### 14.3 Screen anatomy
+
+Every screen is a `Screen`. It has five slots, top to bottom. The page is at most **520 px wide** and centred, so it reads like a phone on tablets and on web.
+
+```
+┌───────────────────────────────┐  ← safe area (top)
+│ ‹                             │  back      IconBtn 44×44, only with `back`
+│ Friday, 5 December            │  kicker    T label 13/19, sub colour
+│ Today's menu                  │  title     T h1 30/38, Anek Latin 700
+│                               │
+│ ┌───────────────────────────┐ │  children  scroll area, padding 20,
+│ │ card                      │ │            12 between items
+│ └───────────────────────────┘ │
+│ ┌───────────────────────────┐ │
+│ │ card                      │ │
+│ └───────────────────────────┘ │
+│            …                  │
+├───────────────────────────────┤
+│ [      Primary action       ] │  footer    fixed, padding 20 × 8, gap 6
+│        secondary link         │            (not scrolled)
+├───────────────────────────────┤
+│ Today Week Feed Ration My home│  tabs      58 high, only with `tabs`
+└───────────────────────────────┘  ← safe area (bottom)
+```
+
+**What the slots are for**
+- **Footer:** the screen's main action, which is always in reach: Next, Create my week, Share list, All done.
+- **Tabs:** only on the five family tab screens. Setup, detail screens and the cook side have none, so each of those screens has one clear way out.
+
+### 14.4 Layout sizes
+
+All values come from `ui/kit.tsx` (`styles`).
+
+**Spacing**
+| Token | Value | Where |
+|---|---|---|
+| Page padding | 20 | Scroll content, footer sides |
+| Stack gap | 12 | Between items on a page |
+| Card padding / inner gap | 14 / 6 | Inside every card |
+| Row gap | 10 | `Row` |
+| Chip gap | 8 | `Wrap` |
+| Field label gap | 6 | Label above input |
+| Footer gap | 6 | Between footer buttons |
+
+**Corner radius**
+| Element | Radius |
+|---|---|
+| Card, button | 16 |
+| Text input | 12 |
+| Chip | 22 (pill) |
+| Step bar | 3 |
+| Veg mark | 3 |
+
+**Heights (touch targets)**
+| Element | Height |
+|---|---|
+| Primary / outline button | 54 |
+| Link button | 44 |
+| Chip | at least 44 |
+| Icon button | 44 × 44 |
+| Text input | at least 48 |
+| Tab | at least 58 |
+| Setup step bar | 5 |
+
+**Type scale**
+| Style | Font | Size / line height | Colour |
+|---|---|---|---|
+| `h1` | Anek Latin 700 | 30 / 38 | text |
+| `h2` | Anek Latin 600 | 19 / 26, 4 above | text |
+| `body` | Inter 400 | 15 / 22 | text |
+| `sub` | Inter 400 | 13 / 19 | sub |
+| `label` | Inter 600 | 13 / 19 | sub |
+| Button | Inter 600 | 16 | white or green |
+| Chip | Inter 500 | 14 | text |
+| Tab label | Inter 500 | 11 | green when active, else sub |
+| Hindi headings in cards | Anek Devanagari 700 | 19 / 28 | text |
+| Hindi body | Anek Devanagari 500 | 15 / 24–26 | text |
+
+**Element states**
+| Element | Normal | Pressed | On / selected | Disabled |
+|---|---|---|---|---|
+| Primary button | green fill, white text | greenDark | | 40% opacity |
+| Outline button | white, chipBorder outline, green text | | | 40% opacity |
+| Card (pressable) | white, border | 70% opacity | `tint` fill + green border (diet choice, finished home) | |
+| Chip | white, chipBorder | | `tint` + green border | |
+| Chip `warn` | white | | `warnTint` + nonveg border | |
+| Tab | sub colour | | green icon and label, `selected` state | |
+
+### 14.5 Screen wireframes
+
+These are the main screens as they're actually laid out. Names in `code` are the components used.
+
+**Welcome** (`welcome.tsx`)
+```
+ Aahar                       [English]   Row: T h2 · Chip
+     (rajma) ( POHA ) (phulka)           Dish 96 · 120 · 96
+ Aaj kya banau? Sorted for the week.     T h1
+ Your family sets its food choices…      T sub
+ [     Continue with Google      ]       Btn primary (when set up)
+ [  Continue without signing in  ]       Btn outline
+ Sign in with Google to keep…            T sub
+ ─ footer ─
+        I am a cook and I have an invite Btn link
+```
+
+**Setup step** (`SetupStep` → diet / family / taste)
+```
+ ‹
+ What does your family eat?              title
+ ▬▬▬▬▬▬▬ ▬▬▬▬▬▬▬ ───────                 Steps (1 of 3)
+ ┌──────────┐ ┌──────────┐               Cards 48% wide, 2 columns
+ │Vegetarian│ │Eggetarian│               selected = tint + green border
+ │No egg…   │ │Veg plus… │
+ └──────────┘ └──────────┘
+ Which days are non-veg?                 T h2
+ (Mo)(Tu)(We)(Th)(Fr)(Sa)(Su)            44-wide circles, red = non-veg
+ ┌ No onion, no garlic        (●) ┐      Card + Switch
+ ─ footer ─
+ [            Next              ]        Btn primary
+              Skip                       Btn link (makes a week, → ready)
+```
+With `?edit=1`: no step bar, the note "Changes apply the next time you remake the week", and a single **Done** button.
+
+**Today** (`today.tsx`)
+```
+ Friday, 5 December                      kicker (longDate)
+ Today's menu                            title
+ ┌ Today is Diwali ───────────────┐      Card turmeric (only on the day)
+ │ See the suggested menu         │
+ └────────────────────────────────┘
+ ┌────────────────────────────────┐      Card ×3 (breakfast, lunch, dinner)
+ │ (plate) ■ Breakfast, 8:00   ⇄  │      Dish 72 · Mark · label · IconBtn swap
+ │  72     Vegetable poha         │      T 17 semibold
+ │         Phulka, Raita          │      T sub (sides)
+ │         310 kcal · 9 g · 20 min│      T sub
+ └────────────────────────────────┘
+ ┌ Sunita has seen today's menu ──┐      cook card (or "Add your cook" ✕)
+ │ She says atta is finished      │
+ │ Add to list · Open cook's view │
+ └────────────────────────────────┘
+ ┌ Per adult today (dark) ────────┐      Card text colour fill
+ │ 1850 kcal · 62 g protein · …   │
+ └────────────────────────────────┘
+ Nutrition figures are approximate…      T sub
+ ─ tabs ─
+```
+
+**Ration** (`ration.tsx`)
+```
+ From your plan · 2 adults, 2 children   kicker
+ Ration: December                        title
+ (Whole month) (Fresh this week)         Chips (one on)
+ ┌ Cook says finished: Atta. … ───┐      turmericTint card + "Got Atta" chips
+ Grains and flour                        T h2 per aisle
+ ┌────────────────────────────────┐
+ │ ☐ Atta                  5 kg   │      checkbox rows ≥44 high
+ │ ☑ Rice                  2 kg   │      ticked = sub colour
+ └────────────────────────────────┘
+ Tick what you already have at home.     T sub
+ ─ footer ─
+ [     Share list on WhatsApp     ]
+ ─ tabs ─
+```
+
+**Cook: homes** (`cook/index.tsx`)
+```
+ ‹  शुक्रवार, 5 दिसंबर                     kicker (Hindi date)
+ नमस्ते, Sunita                           h1 in Anek Devanagari
+ आज 2 घरों में खाना बनाना है                T sub
+ ┌ Sharma ji              बाकी ───┐      Card per home, "हो गया" when all done
+ │ (plate) नाश्ता · 8:00            │      Dish 44 + slot + dishes
+ │ (plate) दोपहर · 1:30 · हो गया     │
+ └────────────────────────────────┘
+ मेरा डेटा मिटाएँ                           Btn link (tap twice)
+ ─ footer ─
+        एक और घर जोड़ें                     Btn link
+```
+
+**Cook: one home's day** (`cook/day.tsx`)
+```
+ ‹
+ For 4 people                            kicker
+ Sharma ji                               title
+ नाश्ता                       (बन गया)    h2 + Chip done toggle
+ ┌────────────────────────────────┐
+ │ (plate) पोहा                     │      Dish 72 · Hindi 19/28
+ │  72    पोहा 192 g, प्याज़ 96 g…   │      quantities × portions
+ │        [speak] [play]          │      IconBtns: Listen, Video (drawn icons)
+ └────────────────────────────────┘
+ … lunch, dinner …
+ [   कोई सामान खत्म है?   ]              Btn outline → warn chips
+ (Atta) (Curd) (Onion) …
+ ─ footer ─
+ [           सब बन गया           ]        Btn primary
+```
+
+### 14.6 Screen states
+
+Every screen that loads or depends on data has an answer for each state.
+
+| State | How it looks | Where |
+|---|---|---|
+| **Empty plan** | "No plan yet." + **Create my week** | Today |
+| **Empty meal** | Card says "Add a dish", the swap button becomes **+** | Today, Week |
+| **Empty list** | "Add dishes to your week to see the list." The share button is disabled. | Ration |
+| **No cook** | "Add your cook" card with ✕ to hide it for good | Today |
+| **Cook not joined** | "Sunita has not joined yet" | Today |
+| **Loading** | "Loading…" / "लोड हो रहा है…" text. No spinners. | Cook screens |
+| **Server error, cook side** | Red text "Check the internet" + **Try again** | Cook homes, cook day |
+| **Server error, family side** | Nothing shown. The phone keeps working and the next change tries again. | All sync |
+| **Offline build** (`online` false) | Cook join offers "Preview the cook's view". The Google button is hidden. | Welcome, cook join |
+| **Busy** | Button text becomes "…" and it's disabled | Google, invite, join |
+| **Destructive** | First tap changes the label ("Tap again to erase everything" / "पक्का?"), second tap acts | My home erase, cook erase |
+| **No menu for a home** | "आज का मेनू नहीं है" | Cook homes |
+| **Unknown recipe** | "Recipe not found" screen with Back | Recipe |
+
+### 14.7 Interaction patterns
+
+| Pattern | Rule | Examples |
+|---|---|---|
+| **Whole card is the tap target** | The card opens the main thing. A secondary action sits in `side` or `below`, never inside it. | Meal card → recipe. Swap icon on the side. |
+| **Chips for choices** | Single choice: one chip on. Multiple choice: toggle with `flip()`. | Diet focus, avoid, cuisines, ration view |
+| **Footer holds the next step** | One primary button, at most one link under it | Every setup screen, Ration, cook day |
+| **Two taps to destroy** | No dialog. The button asks again in its own label. | Erase data (family and cook) |
+| **Hand off, don't rebuild** | WhatsApp, video and Google open the real app or site | Share list, send to cook, video, sign-in |
+| **Read aloud** | Every cook-facing dish has Listen. The family recipe has it too. | Recipe, cook day, add-cook sample |
+| **Instant, then sync** | Changes apply on the phone at once, and the server gets them 1.5 s later | Week, prefs, profile |
+| **Undo by toggling** | Done, finished and ticked can all be tapped again to undo | Cook done chip, ration ticks |
+
+### 14.8 What happens on each main action
+
+| Person does | Screen | Store change | Server |
+|---|---|---|---|
+| Finishes setup | taste → ready | `generate()` → `week`, `weekStart` | (after `onboarded`) `PUT /homes/me/week` |
+| Swaps a meal | swap | `setMeal(day, slot, ids)` | `PUT /homes/me/week` after 1.5 s |
+| Opens Today | today | `finished`, `cookSeen`, `cook.linked` updated | `GET /homes/me`, `POST /events` |
+| Invites cook | invite-cook | `cook` set | `PUT week` → `POST /homes/me/invites` |
+| Ticks "Got Atta" | ration | `finished` −, `have` toggled | `DELETE /homes/me/finished/atta` |
+| Signs in with Google | welcome / home | `homeToken`, `googleEmail` (+ plan if returning) | `POST /auth/google` |
+| Erases data | home | `reset()` | `DELETE /homes/me` |
+| Cook joins | cook/join | `cookToken` | `POST /cook/join` |
+| Cook opens homes | cook | — (screen state) | `GET /cook/today` (marks seen) |
+| Cook marks done / finished | cook/day | — | `POST /cook/homes/:id/report` |
+| Cook erases data | cook | `cookToken` cleared | `DELETE /cook/me` |
+
+### 14.9 Two languages
+
+- **Family side:** the layout doesn't change between languages. Only the text does, through `useT()`.
+- **Hindi font:** Hindi text uses Anek Devanagari with a taller line height (24–28 instead of 22), so matras and conjuncts aren't cut off.
+- **Cook side:**
+  - Hindi first.
+  - Where a cook might be confused (join screen, errors), Hindi and English appear together, with Hindi on top.
+- **Numbers:** quantities and times stay in Western digits (192 g, 8:00) in both languages, as they appear on packets and clocks.
+- **Dish names:** the dish's own Hindi name from `recipes.ts`, not a translation of the English.
+
+### 14.10 Dish pictures
+
+The app draws a plate for every dish instead of using photos.
+- It stays small.
+- Families' own dishes look like the rest.
+- Nothing has to be downloaded.
+
+**How a plate is drawn** (`ui/Dish.tsx`, 100 × 100 grid scaled to `size`)
+- **Rim:** two circles, outer `#C9D1CE` and inner `#F1F3F1`.
+- **Food:** drawn in the recipe's `base` colour, by `kind`:
+
+| `kind` | Drawing | Examples |
+|---|---|---|
+| `curry` | Full bowl of colour, a light swirl, two cubes, green leaves | Dal, rajma, paneer curry |
+| `grain` | Filled circle with scattered grains, two leaves | Poha, upma, rice |
+| `flat` | Round flatbread with brown spots | Phulka, paratha, dosa |
+| `dry` | Scattered rounded pieces | Bhindi, aloo sabzi |
+| `pieces` | Three round pieces | Idli, laddoo |
+
+**Sizes used:** 120 (welcome centre), 96 (welcome sides), 72 (meal and cook cards), 44 (cook homes list), 42 (ready strip).
+
+With no recipe (an empty meal), it draws an empty plate.
+
+### 14.11 Accessibility checklist
+
+- [x] All tap targets at least 44 × 44. Main buttons are 54.
+- [x] Every icon-only button has an `accessibilityLabel`. Tabs use `role="tab"` and `selected`. Ration rows use `role="checkbox"` and `checked`. Chips report `selected`.
+- [x] The veg mark has a spoken label ("Veg" / "Non-veg"), so it doesn't rely on colour alone. Its shape also differs: a circle for veg, a triangle for non-veg.
+- [x] The setup step bar announces "Step n of 3".
+- [x] Text contrast: `text` on `ground` and `card`, and white on `green`, all pass WCAG AA. The `sub` colour is only used at 13 px and above.
+- [x] No nested buttons (`Card` `side` / `below`).
+- [x] Read-aloud on every cook-facing dish.
+- [ ] Not yet tested with VoiceOver or TalkBack on a real phone (Phase 2).
+- [ ] Doesn't yet respond to the phone's text-size setting (`allowFontScaling` is on by default, but layouts haven't been checked at large sizes).
