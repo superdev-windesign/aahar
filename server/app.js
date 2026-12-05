@@ -10,8 +10,11 @@ const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 1
 const json = (v) => (v == null ? null : typeof v === 'string' ? JSON.parse(v) : v);
 const name = (v) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= 80;
 
-/** `db` is a mysql2/promise pool (or anything with the same `query`). */
-export function createApp(db, { corsOrigin = '*' } = {}) {
+/**
+ * `db` is a mysql2/promise pool (or anything with the same `query`).
+ * `verifyGoogle(idToken)` resolves to { sub, email, givenName } or throws; without it Google sign-in is off.
+ */
+export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '200kb' }));
@@ -50,6 +53,34 @@ export function createApp(db, { corsOrigin = '*' } = {}) {
     if (!name(req.body?.name)) return res.status(400).json({ error: 'name required' });
     const r = await q('INSERT INTO homes (name) VALUES (?)', [req.body.name.trim()]);
     res.status(201).json({ homeId: r.insertId, token: await issue('family', r.insertId) });
+  }));
+
+  // Google sign-in. A returning account gets its home back. A new account gets the home of the
+  // family token it sends (so a family that started without signing in keeps its plan), or a new home.
+  app.post('/auth/google', wrap(async (req, res) => {
+    if (!verifyGoogle) return res.status(503).json({ error: 'Google sign-in is not set up' });
+    let g;
+    try { g = await verifyGoogle(String(req.body?.idToken ?? '')); } catch { return res.status(401).json({ error: 'Google sign-in failed' }); }
+    let [acc] = await q('SELECT home_id FROM accounts WHERE google_sub = ?', [g.sub]);
+    let returning = !!acc;
+    if (!acc) {
+      const bearer = (req.get('authorization') ?? '').replace(/^Bearer /, '');
+      const [tok] = bearer ? await q("SELECT owner_id FROM tokens WHERE hash = ? AND role = 'family'", [sha(bearer)]) : [];
+      const [taken] = tok ? await q('SELECT 1 FROM accounts WHERE home_id = ?', [tok.owner_id]) : [];
+      let homeId = tok && !taken ? tok.owner_id : null;
+      if (!homeId) {
+        const homeName = g.givenName ? `${g.givenName.slice(0, 70)}'s home` : 'My home';
+        homeId = (await q('INSERT INTO homes (name) VALUES (?)', [homeName])).insertId;
+      }
+      await q('INSERT INTO accounts (google_sub, email, home_id) VALUES (?, ?, ?)', [g.sub, g.email ?? null, homeId]);
+      acc = { home_id: homeId };
+      returning = false;
+    }
+    const [h] = await q('SELECT prefs, week, week_start FROM homes WHERE id = ?', [acc.home_id]);
+    res.json({
+      homeId: acc.home_id, token: await issue('family', acc.home_id), returning, email: g.email ?? null,
+      prefs: json(h.prefs), week: json(h.week), weekStart: h.week_start,
+    });
   }));
 
   app.get('/homes/me', auth('family'), wrap(async (req, res) => {

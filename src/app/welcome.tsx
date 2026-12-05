@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { BY_ID } from '../data/recipes';
+import { online } from '../lib/api';
+import { googleReady, useGoogleSignIn } from '../lib/google';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { online } from '../lib/api';
+import { C } from '../theme';
 import { Dish } from '../ui/Dish';
 import { Btn, Chip, Row, Screen, T } from '../ui/kit';
 
@@ -11,6 +13,10 @@ export default function Welcome() {
   const t = useT();
   const lang = useStore((s) => s.lang);
   const next = () => router.push('/diet');
+  const google = useGoogleSignIn((returning) => {
+    if (returning && useStore.getState().onboarded) router.replace('/today');
+    else next();
+  });
   return (
     <Screen footer={<Btn kind="link" title={t('I am a cook and I have an invite')} onPress={() => router.push(useStore.getState().cookToken || !online ? '/cook' : '/cook/join')} />}>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -25,11 +31,17 @@ export default function Welcome() {
       <T v="h1">{t('Aaj kya banau? Sorted for the week.')}</T>
       <T v="sub">{t('Your family sets its food choices once. Your cook sees the menu in her language.')}</T>
       <View style={{ gap: 10, marginTop: 8 }}>
-        <Btn title={t('Continue with phone number')} onPress={next} />
-        <Btn kind="outline" title={t('Continue with Google')} onPress={next} />
-        <Btn kind="outline" title={t('Continue with Apple')} onPress={next} />
+        {googleReady && (
+          <Btn title={google.busy ? '…' : t('Continue with Google')} disabled={!google.ready || google.busy} onPress={google.signIn} />
+        )}
+        <Btn kind={googleReady ? 'outline' : 'primary'} title={googleReady ? 'Continue without signing in' : t('Continue with phone number')} onPress={next} />
       </View>
-      <T v="sub">Preview build: sign-in is not connected yet. These buttons go straight to setup.</T>
+      {google.error ? <T v="sub" style={{ color: C.nonveg }}>{google.error}</T> : null}
+      <T v="sub">
+        {googleReady
+          ? 'Sign in with Google to keep your plan if you change phones.'
+          : 'Preview build: sign-in is not connected yet. This button goes straight to setup.'}
+      </T>
     </Screen>
   );
 }

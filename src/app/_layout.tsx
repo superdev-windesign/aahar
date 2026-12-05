@@ -5,6 +5,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import '../lib/google'; // finishes the Google pop-up on web, whichever page it returns to
 import { useStore } from '../lib/store';
 import { startSync } from '../lib/sync';
 import { C } from '../theme';

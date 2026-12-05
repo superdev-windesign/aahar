@@ -49,3 +49,40 @@ test('full family and cook flow', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to
   await call(app, 'DELETE', '/homes/me', null, home.token);
   await db.end();
 });
+
+test('Google sign-in is off without a verifier and rejects bad tokens', async () => {
+  assert.equal((await call(createApp(noDb), 'POST', '/auth/google', { idToken: 'x' })).status, 503);
+  const app = createApp(noDb, { verifyGoogle: async () => { throw new Error('bad'); } });
+  assert.equal((await call(app, 'POST', '/auth/google', { idToken: 'x' })).status, 401);
+});
+
+test('Google sign-in keeps and restores the home', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to run against MySQL' }, async () => {
+  const mysql = (await import('mysql2/promise')).default;
+  const { readFile } = await import('node:fs/promises');
+  const db = mysql.createPool({ host: env.TEST_DB_HOST, user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_DB_NAME, multipleStatements: true, dateStrings: ['DATE'] });
+  await db.query(await readFile(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const run = `t${Date.now()}`;
+  // The fake verifier treats the token text as the Google account id.
+  const app = createApp(db, { verifyGoogle: async (t) => ({ sub: `${run}-${t}`, email: `${t}@example.com`, givenName: 'Asha' }) });
+  try {
+    // A family that started without signing in keeps its home and week.
+    const home = (await call(app, 'POST', '/homes', { name: 'Sharma' })).body;
+    const day = new Date().toISOString().slice(0, 10);
+    const meal = { breakfast: ['poha'], lunch: ['rajma'], dinner: ['phulka'] };
+    await call(app, 'PUT', '/homes/me/week', { week: Array(7).fill(meal), weekStart: day, prefs: { adults: 2 } }, home.token);
+    const first = (await call(app, 'POST', '/auth/google', { idToken: 'a' }, home.token)).body;
+    assert.equal(first.homeId, home.homeId);
+    assert.equal(first.returning, false);
+    // Signing in again on a fresh phone gives the same home back, with its week.
+    const again = (await call(app, 'POST', '/auth/google', { idToken: 'a' })).body;
+    assert.equal(again.homeId, home.homeId);
+    assert.equal(again.returning, true);
+    assert.deepEqual(again.week[0], meal);
+    // Another Google account cannot take that home, even with its token.
+    const other = (await call(app, 'POST', '/auth/google', { idToken: 'b' }, home.token)).body;
+    assert.notEqual(other.homeId, home.homeId);
+    assert.equal(other.week, null);
+    for (const t of [first.token, other.token]) await call(app, 'DELETE', '/homes/me', null, t);
+    assert.equal((await db.query('SELECT COUNT(*) n FROM accounts WHERE google_sub LIKE ?', [`${run}-%`]))[0][0].n, 0, 'erase removes the account');
+  } finally { await db.end(); }
+});

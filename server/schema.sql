@@ -57,3 +57,11 @@ CREATE TABLE IF NOT EXISTS events (
   at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX (role, owner_id, at)
 );
+-- Google sign-in: one Google account owns one home.
+CREATE TABLE IF NOT EXISTS accounts (
+  google_sub VARCHAR(64) PRIMARY KEY,
+  email VARCHAR(254) NULL,
+  home_id INT NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (home_id) REFERENCES homes(id) ON DELETE CASCADE
+);

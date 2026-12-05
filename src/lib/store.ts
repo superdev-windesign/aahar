@@ -12,6 +12,8 @@ type State = {
   finished: string[]; have: string[]; faiths: string[]; custom: Recipe[]; links: Record<string, string>;
   /** Server sign-in for this family, and for a cook using this phone. */
   homeToken: string; cookToken: string;
+  /** Google account this family signed in with, if any. */
+  googleEmail: string;
 };
 type Actions = {
   set: (s: Partial<State>) => void;
@@ -28,7 +30,7 @@ const emptyWeek = (): Day[] => Array.from({ length: 7 }, () => ({ breakfast: [],
 const initial: State = {
   onboarded: false, lang: 'en', prefs: DEFAULT_PREFS, week: [], weekStart: '', seed: 1,
   cook: null, cookCardHidden: false, cookSeen: '', done: {}, finished: [], have: [],
-  faiths: ['Hindu', 'Punjabi'], custom: [], links: {}, homeToken: '', cookToken: '',
+  faiths: ['Hindu', 'Punjabi'], custom: [], links: {}, homeToken: '', cookToken: '', googleEmail: '',
 };
 export const todayIndex = () => dayIndex(new Date());
 const thisWeek = () => iso(mondayOf(new Date()));

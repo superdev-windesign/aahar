@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Share } from 'react-native';
 import { FAITHS, OCCASIONS } from '../data/occasions';
 import { iso, longDate, parseIso } from '../lib/dates';
+import { googleReady, useGoogleSignIn } from '../lib/google';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { eraseHome } from '../lib/sync';
@@ -17,9 +18,10 @@ const ROWS: [string, Href][] = [
 
 export default function Home() {
   const t = useT();
-  const { cook, faiths, set, reset } = useStore();
+  const { cook, faiths, googleEmail, set, reset } = useStore();
   const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const google = useGoogleSignIn(() => setNote('Signed in. Your plan is saved to your Google account.'));
   const next = OCCASIONS.find((o) => o.date >= iso(new Date()) && faiths.includes(o.faith));
 
   const download = async () => {
@@ -36,6 +38,19 @@ export default function Home() {
         <Btn kind="outline" title={cook ? t('Manage') : t('Add')} onPress={() => router.push('/invite-cook')} />
         <Btn kind="link" title="Open the cook's view" onPress={() => router.push('/cook')} />
       </Card>
+      {googleEmail ? (
+        <Card>
+          <T v="label">Signed in with Google</T>
+          <T>{googleEmail}</T>
+        </Card>
+      ) : googleReady && (
+        <Card>
+          <T style={{ fontFamily: F.semi }}>Keep your plan safe</T>
+          <T v="sub">Sign in with Google to get your plan back on a new phone.</T>
+          <Btn kind="outline" title={google.busy ? '…' : t('Continue with Google')} disabled={!google.ready || google.busy} onPress={google.signIn} />
+          {google.error ? <T v="sub">{google.error}</T> : null}
+        </Card>
+      )}
       {ROWS.map(([label, href]) => (
         <Card key={label} onPress={() => router.push(href)}>
           <Row><T style={{ flex: 1 }}>{t(label)}</T><Icon name="next" /></Row>
