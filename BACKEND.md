@@ -1,0 +1,307 @@
+# Aahar backend
+
+How the Aahar API is built and run. It covers the stack, the database, every endpoint, sign-in, deployment on Hostinger, testing and known gaps. The app side is in `FRONTEND.md`.
+
+Status as of 5 December 2026:
+- Live on Hostinger and tested against the real database.
+- Google sign-in is built but switched off until a client ID is set.
+
+---
+
+## 1. Overview
+
+| | |
+|---|---|
+| Live URL | https://ideal-mediumspringgreen-dog-70.hostingersite.com |
+| Runtime | Node.js 22, Express 5, ES modules |
+| Database | MySQL on Hostinger (`u619480077_aahar`), via `mysql2/promise` |
+| Libraries | `express`, `mysql2`, `dotenv`, `google-auth-library` |
+| Code | `server/` in this repository, its own `package.json` |
+| Hosting | Hostinger Node.js web hosting, account `u619480077`, deployed from an uploaded archive |
+
+The API does three jobs:
+1. It keeps each family's plan, so it isn't only on one phone.
+2. It passes the menu from the family to the cook, and the cook's reports (seen, done, finished) back.
+3. It logs pilot usage.
+
+Planning, nutrition and ration maths all run in the app. The server stores and passes data, but it doesn't plan.
+
+```
+ Family app ──PUT week──►  API  ◄──GET today── Cook app
+     ▲                      │                     │
+     └──GET status──────────┘◄──POST report───────┘
+                         MySQL
+```
+
+---
+
+## 2. Files
+
+| File | Purpose |
+|---|---|
+| `app.js` | `createApp(db, { corsOrigin, verifyGoogle })`. Every route. It takes the database and the Google check as arguments, so tests can pass fakes. |
+| `index.js` | Starts the real server: a MySQL pool (India time `+05:30`, `DATE` columns as strings), sets up the Google check from `GOOGLE_CLIENT_IDS`, listens on `PORT`. |
+| `schema.sql` | All tables, `CREATE TABLE IF NOT EXISTS`. Safe to run again. |
+| `migrate.js` | Runs `schema.sql`, then adds columns that came later (currently `homes.profile`) if they're missing. Safe to run again. |
+| `test/api.test.js` | Node test runner (section 9). |
+| `.env.example` | Settings template. The real `.env` is gitignored. |
+
+---
+
+## 3. Settings
+
+| Variable | Example | Notes |
+|---|---|---|
+| `PORT` | `3000` | Hostinger sets its own. |
+| `DB_HOST` | `127.0.0.1` on Hostinger, `srv837.hstgr.io` from outside | From outside, the caller's IP must be allowed under Remote MySQL. |
+| `DB_PORT` | `3306` | |
+| `DB_USER`, `DB_NAME` | `u619480077_aahar` | |
+| `DB_PASSWORD` | | Only in the gitignored `server/.env` and the Hostinger environment variables. Never commit it. |
+| `CORS_ORIGIN` | `*` | Tighten once the web app has a real address. |
+| `GOOGLE_CLIENT_IDS` | `123-web.apps.googleusercontent.com,123-ios...` | Comma-separated. Empty means Google sign-in is off. |
+
+**On Hostinger,** the variables are set with `hosting_nodejs_replace-environment-variables`.
+- This is a **full replace**: always send the whole set.
+- Values can't be read back; they come back masked.
+- Saving restarts the app.
+
+---
+
+## 4. Database
+
+All times are stored in India time (the pool uses `+05:30`). "Today" is the India date.
+
+### Tables
+
+**`homes`**: one per family.
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INT PK | |
+| `name` | VARCHAR(80) | "My home", or "Asha's home" from Google |
+| `prefs` | JSON | The app's `Prefs` (diet, people counts and so on) |
+| `week` | JSON | 7 × `{ breakfast, lunch, dinner }` dish-id lists |
+| `week_start` | DATE | Monday of that week |
+| `profile` | JSON | `{ lang, faiths, custom, links, cook, cookCardHidden }`, at most 100 KB |
+| `created_at` | TIMESTAMP | |
+
+**`accounts`**: Google sign-in. One Google account owns one home.
+| Column | Notes |
+|---|---|
+| `google_sub` PK | Google's stable account id |
+| `email` | For showing in the app |
+| `home_id` UNIQUE | FK → homes, deleted with the home |
+
+**`cooks`**: `id`, `name`, `lang` (`hi`/`en`).
+
+**`home_cooks`**: which cook works in which home.
+- Columns: `home_id`, `cook_id`, `can_report`. The primary key is the pair.
+- Deleted along with either the home or the cook.
+
+**`tokens`**: sign-ins.
+- Columns: `hash` (SHA-256 of the token, primary key), `role` (`family`/`cook`), `owner_id` (the home id or cook id).
+- The token itself is never stored.
+
+**`invites`**
+- Columns: `code` (6 characters, primary key), `home_id`, `cook_name`, `cook_lang`, `can_report`, `expires_at` (+7 days), `used_at`.
+- Single use.
+
+**`reports`**: what a cook did in a home on a day.
+- The primary key is `(home_id, cook_id, day)`.
+- `seen_at`: when she first opened the menu that day.
+- `done`: `{ breakfast: true, ... }`.
+- `finished`: a list of ingredient ids.
+
+**`events`**: pilot usage log.
+- Columns: `role`, `owner_id`, `name` (snake_case), `data` (JSON, at most 2 KB), `at`.
+- Indexed on `(role, owner_id, at)`.
+
+### What gets deleted with what
+- Deleting a home removes its `home_cooks`, `invites`, `reports` and `accounts` rows (foreign keys).
+- `DELETE /homes/me` also removes the family's `tokens` and `events` itself.
+- The cook's own record and her links to other homes stay.
+
+### Changing the schema
+1. Add new tables to `schema.sql`.
+2. Add new **columns** to the `added` list in `migrate.js` as well. `CREATE TABLE IF NOT EXISTS` doesn't change a table that already exists.
+3. Run `npm run migrate` against the database before deploying code that needs the change.
+
+---
+
+## 5. Sign-in
+
+All requests that need sign-in send `Authorization: Bearer <token>`.
+
+**Tokens**
+- **Making them:** 32 random bytes, base64url. The server keeps only the SHA-256 hash, so a database leak doesn't give working tokens.
+- **Roles:** a token is either `family` (owner = home id) or `cook` (owner = cook id). `auth('family')` and `auth('cook')` check the role. A cook token can't call family routes, and the other way round.
+- **Expiry:** none during the pilot. Erasing a home deletes its family tokens.
+
+**How each person gets a token**
+
+| Who | How |
+|---|---|
+| Family, no sign-in | `POST /homes`. The app does this the first time it needs the server. |
+| Family, Google | `POST /auth/google` (below). |
+| Cook | `POST /cook/join` with an invite code. |
+
+### Google sign-in: `POST /auth/google`
+
+Body: `{ idToken }`. It can also send the family's current token as Bearer.
+
+1. **Check the token.** `verifyGoogle(idToken)` checks the signature, expiry and audience against `GOOGLE_CLIENT_IDS` with `google-auth-library`. It rejects unverified emails.
+   - Without `GOOGLE_CLIENT_IDS` the endpoint returns **503**.
+   - A bad token returns **401**.
+2. **Known Google account:** issue a new family token for its home. `returning: true`.
+3. **New Google account:**
+   - If the request has a family token whose home has no Google account yet, link that home. The family keeps its plan.
+   - Otherwise create a new home named after the person's given name.
+   - In both cases, insert into `accounts` and return `returning: false`.
+4. **Response:** `{ homeId, token, returning, email, prefs, week, weekStart, profile }`, so the app can restore everything in one step.
+
+A second Google account can't take a home that's already linked, even with that home's token. It gets a new home instead. This is tested.
+
+### Cook invite codes
+- **Format:** 6 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. There's no 0/O/1/I, so codes are easy to read out over the phone.
+- **Lifetime:** valid 7 days, single use. The server retries up to 5 times if a new code clashes with an existing one.
+- **Several homes:** a cook who joins another home sends her existing cook token, so all her homes stay on one account.
+
+---
+
+## 6. Endpoints
+
+All bodies are JSON (at most 200 KB). Every error looks like `{ "error": "..." }`.
+
+### Open
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/health` | | `{ ok: true }`. Runs `SELECT 1`, so it checks the database too. |
+| POST | `/homes` | `{ name }` (1–80 characters) | 201 `{ homeId, token }` |
+| POST | `/auth/google` | `{ idToken }` (+ optional family Bearer) | section 5 |
+| POST | `/cook/join` | `{ code }` (+ optional cook Bearer) | 201 `{ cookId, homeId, token }`. 404 if the code is wrong, used or expired. |
+
+### Family (family token)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/homes/me` | | `{ id, name, prefs, week, weekStart, cooks: [{ id, name, lang, canReport }], today: [{ cookId, seenAt, done, finished }] }` |
+| PUT | `/homes/me/week` | `{ week (7 days), weekStart (YYYY-MM-DD), prefs, profile? }` | `{ ok }`. 400 if the week is malformed, 413 if the profile is over 100 KB. Leaving out `profile` keeps the saved one. |
+| POST | `/homes/me/invites` | `{ cookName, lang: 'hi'\|'en', canReport }` | 201 `{ code, expiresInDays: 7 }` |
+| DELETE | `/homes/me/cooks/:cookId` | | Removes that cook from this home. |
+| DELETE | `/homes/me/finished/:item` | | Removes the item from the cook's finished lists for the last 30 days. |
+| GET | `/homes/me/export` | | `{ home, reports, events }`: everything stored about the family |
+| DELETE | `/homes/me` | | Erases the home and everything linked to it (section 4) |
+| POST | `/events` | `{ name, data? }` | 201. `name` must be snake_case, 1–40 characters. `data` at most 2 KB. |
+
+### Cook (cook token)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/cook/today` | | `{ name, lang, day, homes: [{ homeId, name, canReport, people, menu, done, finished }] }` |
+| POST | `/cook/homes/:homeId/report` | `{ done?, finished? }` | `{ ok }` |
+| POST | `/cook/events` | `{ name, data? }` | 201 |
+
+**`GET /cook/today` details**
+- **Menu:** today's slot from each home's week, found from `week_start`. `menu: null` if the family's week doesn't cover today.
+- **People:** `people` is adults + kids + seniors, a head count (section 10).
+- **Seen:** it **marks the menu seen**, setting `seen_at` the first time each day for each home. That's how the family's Today screen shows "has seen today's menu".
+
+**`POST /cook/homes/:homeId/report` details**
+- **Wrong home:** 404 if the cook doesn't work in that home.
+- **`done`:** merged into today's record. Send only the meals that changed.
+- **`finished`:** the **whole** list, which replaces today's. At most 100 ids of 40 characters each.
+  - 403 if the family switched reporting off.
+
+### Errors
+
+| Status | When |
+|---|---|
+| 400 | Bad input, or the body isn't JSON |
+| 401 | Missing or wrong token, or a failed Google check |
+| 403 | Cook reporting switched off for that home |
+| 404 | Unknown route, invite or home |
+| 413 | Profile too large |
+| 503 | Google sign-in not set up |
+| 500 | Anything else. Logged with `console.error`, and the details are never sent to the client. |
+
+---
+
+## 7. Security
+
+- **Database queries:** all use placeholders (`?`), with no string-built SQL. The only names put into SQL text are the fixed ones in `migrate.js`.
+- **Tokens:** only their hashes are stored (section 5).
+- **Google:** every ID token is verified with Google before it's trusted. The app's word is never taken.
+- **Size limits:** JSON body 200 KB, profile 100 KB, event data 2 KB, finished list 100 items.
+- **Response headers:** `x-powered-by` is off.
+- **CORS:** `CORS_ORIGIN` (`*` for now). Allowed headers are Authorization and Content-Type. Allowed methods are GET, POST, PUT and DELETE.
+- **Secrets:** they're only in the gitignored `.env` and the Hostinger environment variables.
+- **Remote MySQL:** open only to this development PC's IPv4 and IPv6 addresses. The live app connects locally (`127.0.0.1`).
+
+Not done yet (section 10): rate limits, token expiry, HTTPS-only checks in the code (Hostinger provides HTTPS), an audit log.
+
+---
+
+## 8. Deploying on Hostinger
+
+Site: `ideal-mediumspringgreen-dog-70.hostingersite.com` (Node.js, Express, entry `index.js`, Node 22, npm, no build step).
+
+1. **Migrate first** if the schema changed: `cd server; npm run migrate`. The `.env` points at the remote host.
+2. **Zip** the source only, without `node_modules` or `.env`:
+   ```powershell
+   Compress-Archive -Path app.js,index.js,migrate.js,schema.sql,package.json,package-lock.json -DestinationPath app.zip -Force
+   ```
+3. **Upload** `app.zip` to `public_html`. Get an upload URL with `hosting_files_generate-upload-url`, then do a TUS upload with curl.
+4. **Build:** `hosting_nodejs_start-build` with `source_type: archive`, `archive_path: app.zip`, `app_type: express`, `entry_file: index.js`, `node_version: 22`.
+   - This **replaces** the site's files.
+5. **Wait:** poll `hosting_get-deployment` until the state is `completed`. On `failed`, read the logs.
+6. **Check:** `GET /health`, then a real round trip: create a home, save a week, then erase it.
+
+**Environment variables:** change them with the full-replace call (section 3).
+
+**Later:** connecting the GitHub repository with `hosting_deploy` would rebuild automatically on every push. It needs GitHub connected in hPanel.
+
+---
+
+## 9. Tests
+
+```powershell
+cd server
+npm test
+```
+
+| Test | Needs a database |
+|---|---|
+| Missing token and bad input return 401/400/404 without touching the database | No |
+| Google sign-in off (503), bad token (401) | No |
+| Full family and cook flow: home, week, invite, join, code is single-use, cook menu and head count, report, family sees it | Yes |
+| Google: links an existing home, restores week and profile on a fresh phone, a second account can't take the home, erase removes the account | Yes |
+
+**Database tests** need these variables pointing at a MySQL database:
+- `TEST_DB_HOST`, `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_NAME`.
+
+```powershell
+# from server/, using the values in .env (Git Bash)
+set -a; . ./.env; set +a
+TEST_DB_HOST=$DB_HOST TEST_DB_USER=$DB_USER TEST_DB_PASSWORD=$DB_PASSWORD TEST_DB_NAME=$DB_NAME node --test
+```
+
+The Google tests use a stand-in for the Google check. Real tokens are tested by hand once a client ID exists.
+
+---
+
+## 10. Known gaps
+
+| Gap | Effect | Plan |
+|---|---|---|
+| **Head count vs portions** | `/cook/today` sends `people` as a plain head count, but the app's own maths counts children as 0.6 and seniors as 0.8. Online, the cook's quantities come out a little high for families with children. | Send `portions` from the server, using the same formula. Fix before the pilot. |
+| Tests write to the live database | The family-and-cook test leaves a "Sharma" home each run | Use a separate test database, or clean up after each test |
+| No rate limits | `/homes`, `/cook/join` and `/auth/google` are open | Add per-IP limits before the pilot |
+| Tokens never expire | A lost phone stays signed in | Expiry, plus "sign out everywhere" |
+| A cook can't leave or erase her own data | Only a family can remove her | Add `DELETE /cook/me` |
+| Invite codes can be guessed | 32⁶ ≈ 1 billion codes, valid 7 days, no attempt limit | Rate-limit `/cook/join` |
+| `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
+| No backups beyond Hostinger's own | | Scheduled `mysqldump` (Phase 3) |
+| No error tracking | Errors only show in Hostinger logs | Sentry (Phase 3) |
+| No admin view of pilot numbers | `events` must be read with SQL | Small admin page (Phase 3) |
+| Deploys are manual archive uploads | | Git auto-deploy |
+| Shared hosting | Fine for a pilot of 20–30 families | Move to a VPS if it grows |
