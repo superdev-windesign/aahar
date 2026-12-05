@@ -18,10 +18,15 @@ async function homeToken(): Promise<string> {
   return creating;
 }
 
+/** The family's settings besides the week, so a new phone gets them back after sign-in. */
+export type Profile = Pick<ReturnType<typeof useStore.getState>, 'lang' | 'faiths' | 'custom' | 'links' | 'cook' | 'cookCardHidden'>;
+const profileOf = (s: Profile): Profile => ({ lang: s.lang, faiths: s.faiths, custom: s.custom, links: s.links, cook: s.cook, cookCardHidden: s.cookCardHidden });
+
 export async function pushWeek() {
-  const { week, weekStart, prefs, onboarded } = useStore.getState();
+  const s = useStore.getState();
+  const { week, weekStart, prefs, onboarded } = s;
   if (!online || !onboarded || week.length !== 7 || !weekStart) return;
-  await api('PUT', '/homes/me/week', { week, weekStart, prefs }, await homeToken());
+  await api('PUT', '/homes/me/week', { week, weekStart, prefs, profile: profileOf(s) }, await homeToken());
 }
 
 /** Pulls today's cook report into the family's view. */
@@ -67,7 +72,8 @@ export function startSync() {
   if (!online) return () => {};
   pushWeek().catch(() => {});
   return useStore.subscribe((s, prev) => {
-    if (s.week === prev.week && s.onboarded === prev.onboarded && s.prefs === prev.prefs) return;
+    const same = (Object.keys(profileOf(s)) as (keyof Profile)[]).every((k) => s[k] === prev[k]);
+    if (s.week === prev.week && s.onboarded === prev.onboarded && s.prefs === prev.prefs && same) return;
     clearTimeout(timer);
     timer = setTimeout(() => { pushWeek().catch(() => {}); if (s.week !== prev.week) logEvent('week_changed'); }, 1500);
   });

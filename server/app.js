@@ -76,10 +76,10 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
       acc = { home_id: homeId };
       returning = false;
     }
-    const [h] = await q('SELECT prefs, week, week_start FROM homes WHERE id = ?', [acc.home_id]);
+    const [h] = await q('SELECT prefs, week, week_start, profile FROM homes WHERE id = ?', [acc.home_id]);
     res.json({
       homeId: acc.home_id, token: await issue('family', acc.home_id), returning, email: g.email ?? null,
-      prefs: json(h.prefs), week: json(h.week), weekStart: h.week_start,
+      prefs: json(h.prefs), week: json(h.week), weekStart: h.week_start, profile: json(h.profile),
     });
   }));
 
@@ -95,11 +95,14 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
   }));
 
   app.put('/homes/me/week', auth('family'), wrap(async (req, res) => {
-    const { week, weekStart, prefs } = req.body ?? {};
+    const { week, weekStart, prefs, profile } = req.body ?? {};
     if (!Array.isArray(week) || week.length !== 7 || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart ?? '')) {
       return res.status(400).json({ error: 'week (7 days) and weekStart (YYYY-MM-DD) required' });
     }
-    await q('UPDATE homes SET week = ?, week_start = ?, prefs = ? WHERE id = ?', [JSON.stringify(week), weekStart, JSON.stringify(prefs ?? null), req.owner]);
+    // profile: the family's other settings (language, festivals, own dishes, cook), kept so a new phone gets them back.
+    const p = profile && typeof profile === 'object' && !Array.isArray(profile) ? JSON.stringify(profile) : null;
+    if (p && p.length > 100_000) return res.status(413).json({ error: 'profile too large' });
+    await q('UPDATE homes SET week = ?, week_start = ?, prefs = ?, profile = COALESCE(?, profile) WHERE id = ?', [JSON.stringify(week), weekStart, JSON.stringify(prefs ?? null), p, req.owner]);
     res.json({ ok: true });
   }));
 

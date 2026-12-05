@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS homes (
   prefs JSON NULL,
   week JSON NULL,
   week_start DATE NULL,
+  profile JSON NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS cooks (

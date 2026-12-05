@@ -69,7 +69,8 @@ test('Google sign-in keeps and restores the home', { skip: !env.TEST_DB_NAME && 
     const home = (await call(app, 'POST', '/homes', { name: 'Sharma' })).body;
     const day = new Date().toISOString().slice(0, 10);
     const meal = { breakfast: ['poha'], lunch: ['rajma'], dinner: ['phulka'] };
-    await call(app, 'PUT', '/homes/me/week', { week: Array(7).fill(meal), weekStart: day, prefs: { adults: 2 } }, home.token);
+    const profile = { lang: 'hi', faiths: ['Jain'], cook: { name: 'Sunita' } };
+    await call(app, 'PUT', '/homes/me/week', { week: Array(7).fill(meal), weekStart: day, prefs: { adults: 2 }, profile }, home.token);
     const first = (await call(app, 'POST', '/auth/google', { idToken: 'a' }, home.token)).body;
     assert.equal(first.homeId, home.homeId);
     assert.equal(first.returning, false);
@@ -78,6 +79,7 @@ test('Google sign-in keeps and restores the home', { skip: !env.TEST_DB_NAME && 
     assert.equal(again.homeId, home.homeId);
     assert.equal(again.returning, true);
     assert.deepEqual(again.week[0], meal);
+    assert.deepEqual(again.profile, profile);
     // Another Google account cannot take that home, even with its token.
     const other = (await call(app, 'POST', '/auth/google', { idToken: 'b' }, home.token)).body;
     assert.notEqual(other.homeId, home.homeId);

@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 import { api, online } from './api';
 import { DEFAULT_PREFS, type Day, type Prefs } from './planner';
 import { useStore } from './store';
+import type { Profile } from './sync';
+import { BY_ID } from '../data/recipes';
 
 // Closes the Google pop-up on web once it lands back on the app.
 WebBrowser.maybeCompleteAuthSession();
@@ -19,7 +21,10 @@ const mine = Platform.OS === 'ios' ? IDS.ios : Platform.OS === 'android' ? IDS.a
 /** Google sign-in needs the server and a client ID for this platform. */
 export const googleReady = online && !!mine;
 
-type AuthResult = { token: string; returning: boolean; email: string | null; prefs: Prefs | null; week: Day[] | null; weekStart: string | null };
+type AuthResult = {
+  token: string; returning: boolean; email: string | null;
+  prefs: Prefs | null; week: Day[] | null; weekStart: string | null; profile: Partial<Profile> | null;
+};
 
 /**
  * Google sign-in for a family. `onDone(returning)` runs after the server answers:
@@ -45,7 +50,9 @@ export function useGoogleSignIn(onDone: (returning: boolean) => void) {
       const st = useStore.getState();
       st.set({ homeToken: r.token, googleEmail: r.email ?? '' });
       if (r.returning && r.week?.length === 7 && r.weekStart) {
-        st.set({ prefs: { ...DEFAULT_PREFS, ...r.prefs }, week: r.week, weekStart: r.weekStart, onboarded: true });
+        const p = r.profile ?? {};
+        p.custom?.forEach((c) => { BY_ID[c.id] = c; });
+        st.set({ ...p, prefs: { ...DEFAULT_PREFS, ...r.prefs }, week: r.week, weekStart: r.weekStart, onboarded: true });
         st.rollWeek();
       }
       onDone(r.returning);
