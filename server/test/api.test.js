@@ -41,6 +41,7 @@ test('full family and cook flow', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to
   const menu = (await call(app, 'GET', '/cook/today', null, cook.token)).body;
   assert.deepEqual(menu.homes[0].menu, meal);
   assert.equal(menu.homes[0].people, 4);
+  assert.equal(menu.homes[0].portions, 3.2, 'children count 0.6 of an adult');
   await call(app, 'POST', `/cook/homes/${home.homeId}/report`, { done: { breakfast: true }, finished: ['curd'] }, cook.token);
   const status = (await call(app, 'GET', '/homes/me', null, home.token)).body;
   assert.ok(status.today[0].seenAt);

@@ -24,7 +24,7 @@ export default function CookDay() {
   const slots = SLOTS.filter((s) => home.menu?.[s].length);
   const name = (id: string) => (hi ? BY_ID[id].hi : BY_ID[id].name);
   const qty = (id: string) => BY_ID[id].items.filter(([, q]) => q > 0)
-    .map(([i, q]) => `${hi ? ING[i].hi : ING[i].name} ${formatQty(i, q * home.people)}`).join(', ');
+    .map(([i, q]) => `${hi ? ING[i].hi : ING[i].name} ${formatQty(i, q * (home.portions ?? home.people))}`).join(', ');
   const pantry = [...new Set(slots.flatMap((s) => home.menu![s]).flatMap((id) => BY_ID[id].items.map(([i]) => i)))];
   const send = (change: Parameters<typeof report>[1]) =>
     report(home.homeId, change).then(() => setError('')).catch(() => setError(hi ? 'नहीं भेज पाए। इंटरनेट देखें।' : 'Could not send. Check the internet.'));

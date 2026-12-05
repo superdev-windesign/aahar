@@ -197,13 +197,13 @@ All bodies are JSON (at most 200 KB). Every error looks like `{ "error": "..." }
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| GET | `/cook/today` | | `{ name, lang, day, homes: [{ homeId, name, canReport, people, menu, done, finished }] }` |
+| GET | `/cook/today` | | `{ name, lang, day, homes: [{ homeId, name, canReport, people, portions, menu, done, finished }] }` |
 | POST | `/cook/homes/:homeId/report` | `{ done?, finished? }` | `{ ok }` |
 | POST | `/cook/events` | `{ name, data? }` | 201 |
 
 **`GET /cook/today` details**
 - **Menu:** today's slot from each home's week, found from `week_start`. `menu: null` if the family's week doesn't cover today.
-- **People:** `people` is adults + kids + seniors, a head count (section 10).
+- **People and portions:** `people` is the head count, shown to the cook. `portions` uses the app's formula (adult 1, child 0.6, senior 0.8) and is what quantities are scaled by.
 - **Seen:** it **marks the menu seen**, setting `seen_at` the first time each day for each home. That's how the family's Today screen shows "has seen today's menu".
 
 **`POST /cook/homes/:homeId/report` details**
@@ -293,11 +293,10 @@ The Google tests use a stand-in for the Google check. Real tokens are tested by 
 
 | Gap | Effect | Plan |
 |---|---|---|
-| **Head count vs portions** | `/cook/today` sends `people` as a plain head count, but the app's own maths counts children as 0.6 and seniors as 0.8. Online, the cook's quantities come out a little high for families with children. | Send `portions` from the server, using the same formula. Fix before the pilot. |
 | Tests write to the live database | The family-and-cook test leaves a "Sharma" home each run | Use a separate test database, or clean up after each test |
 | No rate limits | `/homes`, `/cook/join` and `/auth/google` are open | Add per-IP limits before the pilot |
 | Tokens never expire | A lost phone stays signed in | Expiry, plus "sign out everywhere" |
-| A cook can't leave or erase her own data | Only a family can remove her | Add `DELETE /cook/me` |
+| A cook can't leave or erase her own data | Only a family can remove her, and her `cooks` record stays after the home is erased | Add `DELETE /cook/me` |
 | Invite codes can be guessed | 32⁶ ≈ 1 billion codes, valid 7 days, no attempt limit | Rate-limit `/cook/join` |
 | `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
 | No backups beyond Hostinger's own | | Scheduled `mysqldump` (Phase 3) |

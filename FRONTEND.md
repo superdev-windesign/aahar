@@ -115,7 +115,7 @@ The tab bar is on every screen that passes `tabs`. Its order is Today, Week, Fee
 |---|---|---|
 | `/cook/join` | `cook/join.tsx` | Enter the 6-letter code (Hindi and English). Without a server it offers a preview instead. |
 | `/cook` | `cook/index.tsx` | "नमस्ते, name", one card per home with each meal and its done state. "Add another home". |
-| `/cook/day?homeId` | `cook/day.tsx` | One home's day. Dishes with quantities scaled to that family, Listen, Video, Mark done, "Is something finished?" chips, "All done". |
+| `/cook/day?homeId` | `cook/day.tsx` | One home's day. Dishes with quantities scaled by that family's portions (child 0.6, senior 0.8), Listen, Video, Mark done, "Is something finished?" chips, "All done". |
 
 The cook side has two modes, chosen in `lib/cook.ts`:
 - **Signed in:** server data. The phone has a cook token and the app has a server address.

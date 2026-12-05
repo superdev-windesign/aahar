@@ -181,7 +181,9 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
       const prefs = json(h.prefs);
       out.push({
         homeId: h.id, name: h.name, canReport: !!h.can_report,
+        // people = head count for display; portions scales quantities, same formula as the app (child 0.6, senior 0.8).
         people: prefs ? (prefs.adults ?? 0) + (prefs.kids ?? 0) + (prefs.seniors ?? 0) : null,
+        portions: prefs ? Math.round(((prefs.adults ?? 0) + (prefs.kids ?? 0) * 0.6 + (prefs.seniors ?? 0) * 0.8) * 10) / 10 : null,
         menu: week && offset >= 0 && offset < 7 ? week[offset] : null,
         done: json(r?.done) ?? {}, finished: json(r?.finished) ?? [],
       });

@@ -9,7 +9,11 @@ import { todayIndex, useStore } from './store';
 import { logEvent } from './sync';
 
 export type CookHome = {
-  homeId: number; name: string; canReport: boolean; people: number;
+  homeId: number; name: string; canReport: boolean;
+  /** Head count, for display. */
+  people: number;
+  /** Adult portions (child 0.6, senior 0.8); quantities are scaled by this. */
+  portions: number;
   menu: Day | null; done: Record<string, boolean>; finished: string[];
 };
 type Remote = { name: string; lang: 'hi' | 'en'; homes: CookHome[] };
@@ -48,7 +52,7 @@ export function useCookData() {
 
   const local: CookHome = {
     homeId: 0, name: 'Your home', canReport: s.cook?.canReport ?? true,
-    people: portions(s.prefs), menu: s.week[todayIndex()] ?? null,
+    people: s.prefs.adults + s.prefs.kids + s.prefs.seniors, portions: portions(s.prefs), menu: s.week[todayIndex()] ?? null,
     done: Object.fromEntries(SLOTS.map((sl) => [sl, !!s.done[`${date}:${sl}`]])), finished: s.finished,
   };
   const homes = signedIn ? remote?.homes ?? [] : [local];
