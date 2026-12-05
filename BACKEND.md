@@ -98,7 +98,7 @@ All times are stored in India time (the pool uses `+05:30`). "Today" is the Indi
 - Deleted along with either the home or the cook.
 
 **`tokens`**: sign-ins.
-- Columns: `hash` (SHA-256 of the token, primary key), `role` (`family`/`cook`), `owner_id` (the home id or cook id).
+- Columns: `hash` (SHA-256 of the token, primary key), `role` (`family`/`cook`), `owner_id` (the home id or cook id), `created_at`, `last_used_at`.
 - The token itself is never stored.
 
 **`invites`**
@@ -134,7 +134,10 @@ All requests that need sign-in send `Authorization: Bearer <token>`.
 **Tokens**
 - **Making them:** 32 random bytes, base64url. The server keeps only the SHA-256 hash, so a database leak doesn't give working tokens.
 - **Roles:** a token is either `family` (owner = home id) or `cook` (owner = cook id). `auth('family')` and `auth('cook')` check the role. A cook token can't call family routes, and the other way round.
-- **Expiry:** none during the pilot. Erasing a home deletes its family tokens.
+- **Expiry:** a token unused for 180 days stops working (`TOKEN_IDLE_DAYS` in `app.js`).
+  - Every use keeps it alive. `last_used_at` is updated at most once a day.
+  - Erasing a home deletes its family tokens. A cook erasing herself deletes hers.
+- **Sign out:** `DELETE /auth/token` ends the token it's sent with.
 
 **How each person gets a token**
 
@@ -200,6 +203,28 @@ All bodies are JSON (at most 200 KB). Every error looks like `{ "error": "..." }
 | GET | `/cook/today` | | `{ name, lang, day, homes: [{ homeId, name, canReport, people, portions, menu, done, finished }] }` |
 | POST | `/cook/homes/:homeId/report` | `{ done?, finished? }` | `{ ok }` |
 | POST | `/cook/events` | `{ name, data? }` | 201 |
+| DELETE | `/cook/me` | | Erases the cook: her links to every home, her reports, sign-ins and usage log. The families keep their own data. |
+
+### Any signed-in user
+
+| Method | Path | Returns |
+|---|---|---|
+| DELETE | `/auth/token` | `{ ok }`. The token sent stops working (sign out this phone). |
+
+### Rate limits
+
+Counted per IP, in memory, over a fixed window. Too many requests get **429** with `Retry-After`.
+
+| Endpoint | Limit |
+|---|---|
+| `POST /homes` | 20 per hour |
+| `POST /auth/google` | 30 per 15 minutes |
+| `POST /cook/join` | 10 per 15 minutes. At that rate, guessing a 6-letter code is impractical. |
+
+- **Finding the caller's IP:** the app trusts exactly one proxy hop (`trust proxy = 1`), because Hostinger has one proxy in front of it.
+  - Checked on the live server: a faked `X-Forwarded-For` header doesn't get around the limit.
+- **Restarts:** limits reset when the app restarts.
+- **Tests:** `createApp(db, { limits: false })` turns them off.
 
 **`GET /cook/today` details**
 - **Menu:** today's slot from each home's week, found from `week_start`. `menu: null` if the family's week doesn't cover today.
@@ -237,7 +262,9 @@ All bodies are JSON (at most 200 KB). Every error looks like `{ "error": "..." }
 - **Secrets:** they're only in the gitignored `.env` and the Hostinger environment variables.
 - **Remote MySQL:** open only to this development PC's IPv4 and IPv6 addresses. The live app connects locally (`127.0.0.1`).
 
-Not done yet (section 10): rate limits, token expiry, HTTPS-only checks in the code (Hostinger provides HTTPS), an audit log.
+- **Rate limits** on the open endpoints, and **token expiry** after 180 idle days (sections 5 and 6).
+
+Not done yet (section 10): HTTPS-only checks in the code (Hostinger provides HTTPS), an audit log.
 
 ---
 
@@ -273,7 +300,8 @@ npm test
 |---|---|
 | Missing token and bad input return 401/400/404 without touching the database | No |
 | Google sign-in off (503), bad token (401) | No |
-| Full family and cook flow: home, week, invite, join, code is single-use, cook menu and head count, report, family sees it | Yes |
+| Rate limit: 10 joins pass, the 11th gets 429; `limits: false` turns it off | No |
+| Full family and cook flow: home, week, invite, join, code is single-use, cook menu, head count and portions, report, family sees it, idle token expires, cook erases herself, sign-out ends a token. It deletes everything it made. | Yes |
 | Google: links an existing home, restores week and profile on a fresh phone, a second account can't take the home, erase removes the account | Yes |
 
 **Database tests** need these variables pointing at a MySQL database:
@@ -293,11 +321,10 @@ The Google tests use a stand-in for the Google check. Real tokens are tested by 
 
 | Gap | Effect | Plan |
 |---|---|---|
-| Tests write to the live database | The family-and-cook test leaves a "Sharma" home each run | Use a separate test database, or clean up after each test |
-| No rate limits | `/homes`, `/cook/join` and `/auth/google` are open | Add per-IP limits before the pilot |
-| Tokens never expire | A lost phone stays signed in | Expiry, plus "sign out everywhere" |
-| A cook can't leave or erase her own data | Only a family can remove her, and her `cooks` record stays after the home is erased | Add `DELETE /cook/me` |
-| Invite codes can be guessed | 32⁶ ≈ 1 billion codes, valid 7 days, no attempt limit | Rate-limit `/cook/join` |
+| Tests run against the live database | They clean up after themselves now, but a mistake in a test could still touch real pilot data | Separate test database before families join |
+| Rate limits are per process and in memory | They reset on restart | Fine for one process. Use the database or Redis if the API ever runs as several. |
+| No "sign out everywhere" | Only the current phone can sign out | Add when a family asks |
+| A cook left with no homes keeps her record | After a family erases its home, her account stays until she erases it | Clean up cooks with no homes after 30 days |
 | `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
 | No backups beyond Hostinger's own | | Scheduled `mysqldump` (Phase 3) |
 | No error tracking | Errors only show in Hostinger logs | Sentry (Phase 3) |

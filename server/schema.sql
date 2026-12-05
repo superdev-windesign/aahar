@@ -26,7 +26,9 @@ CREATE TABLE IF NOT EXISTS tokens (
   hash CHAR(64) PRIMARY KEY,
   role ENUM('family','cook') NOT NULL,
   owner_id INT NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  -- A token unused for TOKEN_IDLE_DAYS (app.js) stops working.
+  last_used_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS invites (
   code CHAR(6) PRIMARY KEY,

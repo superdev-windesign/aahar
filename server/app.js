@@ -10,13 +10,41 @@ const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 1
 const json = (v) => (v == null ? null : typeof v === 'string' ? JSON.parse(v) : v);
 const name = (v) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= 80;
 
+/** A token unused for this many days stops working. Each use keeps it alive. */
+export const TOKEN_IDLE_DAYS = 180;
+const FRESH = `last_used_at > NOW() - INTERVAL ${TOKEN_IDLE_DAYS} DAY`;
+
+/**
+ * Per-IP fixed-window limiter, kept in memory (the API runs as one Node process).
+ * Answers 429 once `max` requests arrive within `windowMs`.
+ */
+export function limiter(max, windowMs) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    if (hits.size > 10_000) for (const [k, v] of hits) if (v.until <= now) hits.delete(k);
+    const key = req.ip ?? 'unknown';
+    let h = hits.get(key);
+    if (!h || h.until <= now) { h = { n: 0, until: now + windowMs }; hits.set(key, h); }
+    if (++h.n > max) {
+      res.set('Retry-After', String(Math.ceil((h.until - now) / 1000)));
+      return res.status(429).json({ error: 'too many tries, wait a little' });
+    }
+    next();
+  };
+}
+
 /**
  * `db` is a mysql2/promise pool (or anything with the same `query`).
  * `verifyGoogle(idToken)` resolves to { sub, email, givenName } or throws; without it Google sign-in is off.
+ * `limits: false` turns rate limits off (tests).
  */
-export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
+export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Hostinger runs the app behind one proxy: trust exactly that hop, so req.ip is the caller.
+  app.set('trust proxy', 1);
+  const limit = (max, minutes) => (limits ? limiter(max, minutes * 60_000) : (req, res, next) => next());
   app.use(express.json({ limit: '200kb' }));
   app.use((req, res, next) => {
     res.set('Access-Control-Allow-Origin', corsOrigin);
@@ -36,8 +64,12 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
   const auth = (role) => (req, res, next) => {
     (async () => {
       const token = (req.get('authorization') ?? '').replace(/^Bearer /, '');
-      const [row] = token ? await q('SELECT owner_id FROM tokens WHERE hash = ? AND role = ?', [sha(token), role]) : [];
+      const hash = token ? sha(token) : '';
+      const [row] = token ? await q(`SELECT owner_id, last_used_at < NOW() - INTERVAL 1 DAY AS stale FROM tokens
+        WHERE hash = ? AND role = ? AND ${FRESH}`, [hash, role]) : [];
       if (!row) return res.status(401).json({ error: 'not signed in' });
+      // Touch at most once a day, so most requests stay read-only.
+      if (row.stale) await q('UPDATE tokens SET last_used_at = NOW() WHERE hash = ?', [hash]);
       req.owner = row.owner_id;
       next();
     })().catch(next);
@@ -49,7 +81,7 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
   app.get('/health', wrap(async (req, res) => { await q('SELECT 1'); res.json({ ok: true }); }));
 
   // ---- Family ----
-  app.post('/homes', wrap(async (req, res) => {
+  app.post('/homes', limit(20, 60), wrap(async (req, res) => {
     if (!name(req.body?.name)) return res.status(400).json({ error: 'name required' });
     const r = await q('INSERT INTO homes (name) VALUES (?)', [req.body.name.trim()]);
     res.status(201).json({ homeId: r.insertId, token: await issue('family', r.insertId) });
@@ -57,7 +89,7 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
 
   // Google sign-in. A returning account gets its home back. A new account gets the home of the
   // family token it sends (so a family that started without signing in keeps its plan), or a new home.
-  app.post('/auth/google', wrap(async (req, res) => {
+  app.post('/auth/google', limit(30, 15), wrap(async (req, res) => {
     if (!verifyGoogle) return res.status(503).json({ error: 'Google sign-in is not set up' });
     let g;
     try { g = await verifyGoogle(String(req.body?.idToken ?? '')); } catch { return res.status(401).json({ error: 'Google sign-in failed' }); }
@@ -65,7 +97,7 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
     let returning = !!acc;
     if (!acc) {
       const bearer = (req.get('authorization') ?? '').replace(/^Bearer /, '');
-      const [tok] = bearer ? await q("SELECT owner_id FROM tokens WHERE hash = ? AND role = 'family'", [sha(bearer)]) : [];
+      const [tok] = bearer ? await q(`SELECT owner_id FROM tokens WHERE hash = ? AND role = 'family' AND ${FRESH}`, [sha(bearer)]) : [];
       const [taken] = tok ? await q('SELECT 1 FROM accounts WHERE home_id = ?', [tok.owner_id]) : [];
       let homeId = tok && !taken ? tok.owner_id : null;
       if (!homeId) {
@@ -153,12 +185,13 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
 
   // ---- Cook ----
   /** A cook joins with a code. Send her existing token to add another home to the same account. */
-  app.post('/cook/join', wrap(async (req, res) => {
+  // 10 tries per 15 minutes per IP makes guessing a 6-letter code impractical.
+  app.post('/cook/join', limit(10, 15), wrap(async (req, res) => {
     const code = String(req.body?.code ?? '').toUpperCase().replace(/\s/g, '');
     const [inv] = await q('SELECT * FROM invites WHERE code = ? AND used_at IS NULL AND expires_at > NOW()', [code]);
     if (!inv) return res.status(404).json({ error: 'code not found or expired' });
     const token = (req.get('authorization') ?? '').replace(/^Bearer /, '');
-    const [existing] = token ? await q("SELECT owner_id FROM tokens WHERE hash = ? AND role = 'cook'", [sha(token)]) : [];
+    const [existing] = token ? await q(`SELECT owner_id FROM tokens WHERE hash = ? AND role = 'cook' AND ${FRESH}`, [sha(token)]) : [];
     let cookId = existing?.owner_id;
     if (!cookId) cookId = (await q('INSERT INTO cooks (name, lang) VALUES (?, ?)', [inv.cook_name, inv.cook_lang])).insertId;
     await q('INSERT INTO home_cooks (home_id, cook_id, can_report) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE can_report = VALUES(can_report)', [inv.home_id, cookId, inv.can_report]);
@@ -207,6 +240,21 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle } = {}) {
     await q(`INSERT INTO reports (home_id, cook_id, day, done, finished) VALUES (?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE done = VALUES(done), finished = COALESCE(VALUES(finished), finished)`,
       [homeId, req.owner, day, JSON.stringify(mergedDone), finished === undefined ? null : JSON.stringify(finished)]);
+    res.json({ ok: true });
+  }));
+
+  /** Cook erases herself: links to every home, reports, sign-ins and usage log. */
+  app.delete('/cook/me', auth('cook'), wrap(async (req, res) => {
+    await q("DELETE FROM events WHERE role = 'cook' AND owner_id = ?", [req.owner]);
+    await q("DELETE FROM tokens WHERE role = 'cook' AND owner_id = ?", [req.owner]);
+    await q('DELETE FROM cooks WHERE id = ?', [req.owner]);
+    res.json({ ok: true });
+  }));
+
+  /** Sign out this phone: the token sent stops working. */
+  app.delete('/auth/token', wrap(async (req, res) => {
+    const token = (req.get('authorization') ?? '').replace(/^Bearer /, '');
+    if (token) await q('DELETE FROM tokens WHERE hash = ?', [sha(token)]);
     res.json({ ok: true });
   }));
 

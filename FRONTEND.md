@@ -114,7 +114,7 @@ The tab bar is on every screen that passes `tabs`. Its order is Today, Week, Fee
 | Route | File | What it does |
 |---|---|---|
 | `/cook/join` | `cook/join.tsx` | Enter the 6-letter code (Hindi and English). Without a server it offers a preview instead. |
-| `/cook` | `cook/index.tsx` | "नमस्ते, name", one card per home with each meal and its done state. "Add another home". |
+| `/cook` | `cook/index.tsx` | "नमस्ते, name", one card per home with each meal and its done state. "Add another home". "Erase my data" (tap twice) calls `DELETE /cook/me` and signs the phone out. |
 | `/cook/day?homeId` | `cook/day.tsx` | One home's day. Dishes with quantities scaled by that family's portions (child 0.6, senior 0.8), Listen, Video, Mark done, "Is something finished?" chips, "All done". |
 
 The cook side has two modes, chosen in `lib/cook.ts`:

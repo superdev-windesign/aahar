@@ -8,10 +8,22 @@ import { SLOTS } from '../../lib/planner';
 import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
 import { Btn, Card, Row, Screen, T } from '../../ui/kit';
+import { useState } from 'react';
+import { api } from '../../lib/api';
+import { useStore } from '../../lib/store';
 
 export default function CookHomes() {
   const { homes, name, hi, signedIn, error, loading, refresh } = useCookData();
   const dish = (id: string) => (hi ? BY_ID[id].hi : BY_ID[id].name);
+  const [confirm, setConfirm] = useState(false);
+  const [eraseError, setEraseError] = useState('');
+  // Removes her from every home and deletes her data on the server, then signs this phone out.
+  const erase = () => {
+    if (!confirm) return setConfirm(true);
+    api('DELETE', '/cook/me', undefined, useStore.getState().cookToken)
+      .then(() => { useStore.getState().set({ cookToken: '' }); router.dismissTo('/'); })
+      .catch(() => setEraseError(hi ? 'नहीं हो पाया। इंटरनेट देखें।' : 'Could not erase. Check the internet.'));
+  };
 
   return (
     <Screen back kicker={longDate(new Date(), hi)}
@@ -47,6 +59,15 @@ export default function CookHomes() {
           </Card>
         );
       })}
+      {signedIn && (
+        <>
+          <Btn kind="link" onPress={erase}
+            title={confirm
+              ? (hi ? 'पक्का? सब घरों से हट जाएँगी' : 'Sure? You leave every home')
+              : (hi ? 'मेरा डेटा मिटाएँ' : 'Erase my data')} />
+          {eraseError ? <T v="sub" style={{ color: C.nonveg }}>{eraseError}</T> : null}
+        </>
+      )}
     </Screen>
   );
 }

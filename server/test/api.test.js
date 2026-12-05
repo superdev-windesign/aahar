@@ -47,8 +47,36 @@ test('full family and cook flow', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to
   assert.ok(status.today[0].seenAt);
   assert.deepEqual(status.today[0].finished, ['curd']);
   assert.equal((await call(app, 'POST', '/cook/homes/999999/report', { done: {} }, cook.token)).status, 404);
+
+  // A token unused for too long stops working.
+  const spare = (await call(app, 'POST', '/homes', { name: 'Spare' })).body;
+  await db.query("UPDATE tokens SET last_used_at = NOW() - INTERVAL 200 DAY WHERE owner_id = ? AND role = 'family'", [spare.homeId]);
+  assert.equal((await call(app, 'GET', '/homes/me', null, spare.token)).status, 401, 'idle token expires');
+  await db.query("DELETE FROM tokens WHERE owner_id = ? AND role = 'family'", [spare.homeId]);
+  await db.query('DELETE FROM homes WHERE id = ?', [spare.homeId]);
+
+  // The cook erases herself.
+  assert.equal((await call(app, 'DELETE', '/cook/me', null, cook.token)).status, 200);
+  assert.equal((await call(app, 'GET', '/cook/today', null, cook.token)).status, 401);
+  assert.equal((await db.query('SELECT COUNT(*) n FROM cooks WHERE id = ?', [cook.cookId]))[0][0].n, 0);
+
+  // Signing out ends that token; then erase the home so this test leaves nothing behind.
+  const again = (await call(app, 'POST', '/homes', { name: 'Second phone' })).body;
+  assert.equal((await call(app, 'DELETE', '/auth/token', null, again.token)).status, 200);
+  assert.equal((await call(app, 'GET', '/homes/me', null, again.token)).status, 401, 'signed out');
+  await db.query('DELETE FROM homes WHERE id = ?', [again.homeId]);
   await call(app, 'DELETE', '/homes/me', null, home.token);
   await db.end();
+});
+
+test('rate limit answers 429 after too many tries', async () => {
+  const app = createApp(noDb);
+  const codes = [];
+  for (let i = 0; i < 11; i++) codes.push((await call(app, 'POST', '/cook/join', { code: 'AAAAAA' })).status);
+  assert.ok(codes.slice(0, 10).every((c) => c !== 429), 'first 10 pass the limiter');
+  assert.equal(codes[10], 429);
+  const off = createApp(noDb, { limits: false });
+  for (let i = 0; i < 11; i++) assert.notEqual((await call(off, 'POST', '/cook/join', { code: 'AAAAAA' })).status, 429);
 });
 
 test('Google sign-in is off without a verifier and rejects bad tokens', async () => {
