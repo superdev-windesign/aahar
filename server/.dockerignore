@@ -1,0 +1,9 @@
+# Keep secrets, local installs, backups and tests out of the image.
+.env
+.env.*
+node_modules
+backups
+test
+*.md
+Dockerfile
+.dockerignore
