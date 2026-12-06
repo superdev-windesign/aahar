@@ -7,7 +7,8 @@ import { longDate } from '../../lib/dates';
 import { SLOTS } from '../../lib/planner';
 import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Row, Screen, T } from '../../ui/kit';
+import { Btn, Card, Chip, Row, Screen, T } from '../../ui/kit';
+import { clock, REMIND_TIMES, setCookReminder } from '../../lib/remind';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useStore } from '../../lib/store';
@@ -17,11 +18,22 @@ export default function CookHomes() {
   const dish = (id: string) => (hi ? BY_ID[id].hi : BY_ID[id].name);
   const [confirm, setConfirm] = useState(false);
   const [eraseError, setEraseError] = useState('');
+  const remind = useStore((s) => s.cookRemind);
+  const [remindError, setRemindError] = useState('');
+  // Daily reminder on this phone; tapping the chosen time again turns it off.
+  const pickRemind = (m: number) => {
+    const next = remind === m ? -1 : m;
+    setRemindError('');
+    setCookReminder(next, hi).then((ok) => {
+      if (ok) useStore.getState().set({ cookRemind: next });
+      else setRemindError(hi ? 'फ़ोन की सेटिंग में सूचनाएँ चालू करें।' : 'Turn on notifications in phone settings.');
+    }).catch(() => setRemindError(hi ? 'याद दिलाना सेट नहीं हुआ।' : 'Could not set the reminder.'));
+  };
   // Removes her from every home and deletes her data on the server, then signs this phone out.
   const erase = () => {
     if (!confirm) return setConfirm(true);
     api('DELETE', '/cook/me', undefined, useStore.getState().cookToken)
-      .then(() => { useStore.getState().set({ cookToken: '' }); router.dismissTo('/'); })
+      .then(() => { setCookReminder(-1, hi).catch(() => {}); useStore.getState().set({ cookToken: '', cookRemind: -1 }); router.dismissTo('/'); })
       .catch(() => setEraseError(hi ? 'नहीं हो पाया। इंटरनेट देखें।' : 'Could not erase. Check the internet.'));
   };
 
@@ -61,6 +73,13 @@ export default function CookHomes() {
       })}
       {signedIn && (
         <>
+          <Card>
+            <T v="label" style={{ fontFamily: F.hi }}>{hi ? 'रोज़ सुबह याद दिलाएँ' : 'Remind me every morning'}</T>
+            <Row style={{ flexWrap: 'wrap' }}>
+              {REMIND_TIMES.map((m) => <Chip key={m} label={clock(m)} on={remind === m} onPress={() => pickRemind(m)} />)}
+            </Row>
+            {remindError ? <T v="sub" style={{ color: C.nonveg }}>{remindError}</T> : null}
+          </Card>
           <Btn kind="link" onPress={erase}
             title={confirm
               ? (hi ? 'पक्का? सब घरों से हट जाएँगी' : 'Sure? You leave every home')

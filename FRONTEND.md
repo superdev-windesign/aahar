@@ -342,7 +342,8 @@ npx expo-doctor            # dependency check
 | Never run on a real phone | Phase 2: iPhone dev build |
 | Nutrition values are samples | Phase 3: IFCT 2017 |
 | Hindi text not reviewed by a native speaker | Phase 3 |
-| No push notifications (cook morning reminder, finished alerts) | Phase 3 |
+| Cook morning reminder is a local notification (6, 7 or 8 AM, set on the cook screen; `lib/remind.ts`). Not in Expo Go on Android; needs the dev build. | Done |
+| No push alerts to the family when items run out | Needs a push server; later |
 | No crash reporting | Phase 3: Sentry |
 | Google provider deprecated | Move to native Google sign-in before store release |
 | App ID `com.aahar.app` is a placeholder | Decide before the first store build |
