@@ -39,7 +39,9 @@ Planning, nutrition and ration maths all run in the app. The server stores and p
 
 | File | Purpose |
 |---|---|
-| `app.js` | `createApp(db, { corsOrigin, verifyGoogle })`. Every route. It takes the database and the Google check as arguments, so tests can pass fakes. |
+| `app.js` | `createApp(db, { corsOrigin, verifyGoogle, limits, adminKey, privacyContact })`. Every API route. It takes the database and the Google check as arguments, so tests can pass fakes. |
+| `admin.js` | Pilot dashboard: `GET /admin` (page) and `GET /admin/stats` (numbers, behind the admin key). |
+| `pages.js` | The HTML for `/admin` and `/privacy`. No outside scripts, fonts or trackers. |
 | `index.js` | Starts the real server: a MySQL pool (India time `+05:30`, `DATE` columns as strings), sets up the Google check from `GOOGLE_CLIENT_IDS`, listens on `PORT`. |
 | `schema.sql` | All tables, `CREATE TABLE IF NOT EXISTS`. Safe to run again. |
 | `migrate.js` | Runs `schema.sql`, then adds columns that came later (currently `homes.profile`) if they're missing. Safe to run again. |
@@ -59,6 +61,8 @@ Planning, nutrition and ration maths all run in the app. The server stores and p
 | `DB_PASSWORD` | | Only in the gitignored `server/.env` and the Hostinger environment variables. Never commit it. |
 | `CORS_ORIGIN` | `*` | Tighten once the web app has a real address. |
 | `GOOGLE_CLIENT_IDS` | `123-web.apps.googleusercontent.com,123-ios...` | Comma-separated. Empty means Google sign-in is off. |
+| `ADMIN_KEY` | long random string | Unlocks `/admin/stats`. Empty means the dashboard is off (503). |
+| `PRIVACY_CONTACT` | an email address | Shown on `/privacy` for data requests. Empty shows "ask the person who invited you". |
 
 **On Hostinger,** the variables are set with `hosting_nodejs_replace-environment-variables`.
 - This is a **full replace**: always send the whole set.
@@ -211,6 +215,22 @@ All bodies are JSON (at most 200 KB). Every error looks like `{ "error": "..." }
 |---|---|---|
 | DELETE | `/auth/token` | `{ ok }`. The token sent stops working (sign out this phone). |
 
+### Pages and pilot dashboard
+
+| Method | Path | Who | Returns |
+|---|---|---|---|
+| GET | `/privacy` | Anyone | Privacy policy page. It describes exactly what the app stores. Google's sign-in consent screen and the app stores need this link. |
+| GET | `/admin` | Anyone (page only) | Dashboard page. You type the admin key into it. The key is kept for the browser tab only (`sessionStorage`), never in the URL. |
+| GET | `/admin/stats` | Header `X-Admin-Key` | JSON numbers, described below. 401 for a wrong key, 503 when no key is set. Rate-limited to 30 per 15 minutes. |
+
+**What `/admin/stats` returns.** Counts only: no names, phone numbers or emails.
+- **Totals:** families, families with Google sign-in, families with a cook, cooks, cooks in 2+ homes, open invites.
+- **Last 7 days:** meals marked done, items reported finished.
+- **Cook open days:** families grouped by how many of the last 7 days their cook opened the menu. This is the pilot's main signal; the target is 5+ days.
+- **Daily, last 14 days:** active families, active cooks, menus seen, week changes, new families.
+
+The key is compared in constant time.
+
 ### Rate limits
 
 Counted per IP, in memory, over a fixed window. Too many requests get **429** with `Retry-After`.
@@ -328,6 +348,6 @@ The Google tests use a stand-in for the Google check. Real tokens are tested by 
 | `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
 | No backups beyond Hostinger's own | | Scheduled `mysqldump` (Phase 3) |
 | No error tracking | Errors only show in Hostinger logs | Sentry (Phase 3) |
-| No admin view of pilot numbers | `events` must be read with SQL | Small admin page (Phase 3) |
+| Dashboard queries not yet run on MySQL | `/admin/stats` is tested without a database only. The Hostinger account was disabled before the database test could run. | Run the database tests once Hostinger is back |
 | Deploys are manual archive uploads | | Git auto-deploy |
 | Shared hosting | Fine for a pilot of 20–30 families | Move to a VPS if it grows |

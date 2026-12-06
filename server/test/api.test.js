@@ -117,3 +117,43 @@ test('Google sign-in keeps and restores the home', { skip: !env.TEST_DB_NAME && 
     assert.equal((await db.query('SELECT COUNT(*) n FROM accounts WHERE google_sub LIKE ?', [`${run}-%`]))[0][0].n, 0, 'erase removes the account');
   } finally { await db.end(); }
 });
+
+test('admin stats need the key; privacy page is public', async () => {
+  assert.equal((await call(createApp(noDb), 'GET', '/admin/stats')).status, 503, 'off without a key');
+  const app = createApp(noDb, { adminKey: 'right-key' });
+  assert.equal((await call(app, 'GET', '/admin/stats')).status, 401);
+  const r = await fetchText(app, '/privacy');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /Aahar privacy policy/);
+  assert.match((await fetchText(app, '/admin')).text, /Admin key/);
+});
+
+test('admin stats add up against the database', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to run against MySQL' }, async () => {
+  const mysql = (await import('mysql2/promise')).default;
+  const db = mysql.createPool({ host: env.TEST_DB_HOST, user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_DB_NAME, timezone: '+05:30', dateStrings: ['DATE'] });
+  const app = createApp(db, { adminKey: 'k' });
+  try {
+    const before = (await callKey(app, '/admin/stats', 'k')).body;
+    const home = (await call(app, 'POST', '/homes', { name: 'Stats check' })).body;
+    const after = (await callKey(app, '/admin/stats', 'k')).body;
+    assert.equal(after.totals.families, before.totals.families + 1);
+    assert.equal(after.daily.length, 14);
+    assert.ok(after.daily[0].newFamilies >= 1, 'today counts the new family');
+    await call(app, 'DELETE', '/homes/me', null, home.token);
+  } finally { await db.end(); }
+});
+
+async function fetchText(app, path) {
+  const server = app.listen(0);
+  try {
+    const r = await fetch(`http://127.0.0.1:${server.address().port}${path}`);
+    return { status: r.status, text: await r.text() };
+  } finally { server.close(); }
+}
+async function callKey(app, path, key) {
+  const server = app.listen(0);
+  try {
+    const r = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { headers: { 'x-admin-key': key } });
+    return { status: r.status, body: await r.json() };
+  } finally { server.close(); }
+}

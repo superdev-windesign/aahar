@@ -52,6 +52,8 @@ export function useGoogleSignIn(onDone: (returning: boolean) => void) {
       if (r.returning && r.week?.length === 7 && r.weekStart) {
         const p = r.profile ?? {};
         p.custom?.forEach((c) => { BY_ID[c.id] = c; });
+        // The server never has the cook's number; keep the one on this phone, if any.
+        if (p.cook) p.cook = { ...p.cook, phone: st.cook?.phone ?? '' };
         st.set({ ...p, prefs: { ...DEFAULT_PREFS, ...r.prefs }, week: r.week, weekStart: r.weekStart, onboarded: true });
         st.rollWeek();
       }

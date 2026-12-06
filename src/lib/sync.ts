@@ -20,7 +20,11 @@ async function homeToken(): Promise<string> {
 
 /** The family's settings besides the week, so a new phone gets them back after sign-in. */
 export type Profile = Pick<ReturnType<typeof useStore.getState>, 'lang' | 'faiths' | 'custom' | 'links' | 'cook' | 'cookCardHidden'>;
-const profileOf = (s: Profile): Profile => ({ lang: s.lang, faiths: s.faiths, custom: s.custom, links: s.links, cook: s.cook, cookCardHidden: s.cookCardHidden });
+// The cook's mobile number never leaves the phone (privacy policy); it is only used to open WhatsApp.
+const profileOf = (s: Profile): Profile => ({
+  lang: s.lang, faiths: s.faiths, custom: s.custom, links: s.links,
+  cook: s.cook && { ...s.cook, phone: '' }, cookCardHidden: s.cookCardHidden,
+});
 
 export async function pushWeek() {
   const s = useStore.getState();

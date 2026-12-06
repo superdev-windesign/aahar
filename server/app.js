@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
+import { mountAdmin } from './admin.js';
+import { privacyPage } from './pages.js';
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('base64url');
@@ -39,7 +41,7 @@ export function limiter(max, windowMs) {
  * `verifyGoogle(idToken)` resolves to { sub, email, givenName } or throws; without it Google sign-in is off.
  * `limits: false` turns rate limits off (tests).
  */
-export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true } = {}) {
+export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, adminKey = '', privacyContact = '' } = {}) {
   const app = express();
   app.disable('x-powered-by');
   // Hostinger runs the app behind one proxy: trust exactly that hop, so req.ip is the caller.
@@ -269,6 +271,14 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true } 
   });
   app.post('/events', auth('family'), logEvent('family'));
   app.post('/cook/events', auth('cook'), logEvent('cook'));
+
+  // ---- Pages ----
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const contact = privacyContact
+    ? `Questions, or a request about your data: <a href="mailto:${esc(privacyContact)}">${esc(privacyContact)}</a>.`
+    : 'Questions, or a request about your data: ask the person who invited you to the pilot.';
+  app.get('/privacy', (req, res) => res.type('html').send(privacyPage(contact)));
+  mountAdmin(app, { q, wrap, limit, adminKey });
 
   app.use((req, res) => res.status(404).json({ error: 'not found' }));
   // eslint-disable-next-line no-unused-vars

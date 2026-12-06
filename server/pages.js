@@ -1,0 +1,149 @@
+// Plain HTML pages served by the API. No outside scripts, fonts or trackers.
+
+const STYLE = `
+  :root { --ground:#F4F6EF; --card:#FFFFFF; --text:#14281D; --sub:#4F5F55; --green:#1E6B45; --border:#E2E7DA; --tint:#E3F0E6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--text); font:15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:28px; line-height:1.25; margin:0 0 4px; }
+  h2 { font-size:19px; margin:28px 0 8px; }
+  p, li { color:var(--text); }
+  .sub { color:var(--sub); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin:12px 0; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
+  th { color:var(--sub); font-weight:600; font-size:13px; }
+  td.n, th.n { text-align:right; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .stat { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; }
+  .stat b { display:block; font-size:28px; line-height:1.2; }
+  input { font:inherit; min-height:48px; padding:0 14px; border:1px solid #D5DDCD; border-radius:12px; width:100%; max-width:360px; }
+  button { font:inherit; font-weight:600; min-height:48px; padding:0 20px; border:0; border-radius:12px; background:var(--green); color:#fff; cursor:pointer; }
+  .err { color:#A3401F; }
+`;
+
+export const ADMIN_PAGE = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Aahar pilot</title><style>${STYLE}</style></head>
+<body><main>
+<h1>Aahar pilot</h1>
+<p class="sub">Counts only. No names, numbers or emails are shown here.</p>
+<form id="f" class="card">
+  <label for="k">Admin key</label><br>
+  <input id="k" type="password" autocomplete="current-password" required>
+  <button>Show numbers</button>
+  <p id="err" class="err" role="alert"></p>
+</form>
+<div id="out"></div>
+</main>
+<script>
+const $ = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+async function load(key) {
+  const err = document.getElementById('err');
+  err.textContent = '';
+  const r = await fetch('/admin/stats', { headers: { 'x-admin-key': key } }).catch(() => null);
+  if (!r || !r.ok) { err.textContent = r && r.status === 401 ? 'Wrong key.' : 'Could not load. Try again.'; return; }
+  sessionStorage.setItem('aaharAdmin', key);
+  const s = await r.json();
+  const out = document.getElementById('out');
+  out.replaceChildren();
+
+  const grid = $('div', undefined, 'grid');
+  const tiles = [
+    ['Families', s.totals.families], ['With Google sign-in', s.totals.familiesWithGoogle],
+    ['With a cook', s.totals.familiesWithCook], ['Cooks', s.totals.cooks],
+    ['Cooks in 2+ homes', s.totals.cooksInSeveralHomes], ['Open invites', s.totals.openInvites],
+    ['Meals done, 7 days', s.last7Days.mealsDone], ['Items reported finished, 7 days', s.last7Days.finishedReports],
+  ];
+  for (const [label, n] of tiles) { const t = $('div', undefined, 'stat'); t.append($('b', String(n)), $('span', label, 'sub')); grid.append(t); }
+  out.append($('h2', 'Totals'), grid);
+
+  out.append($('h2', 'Cook opened the menu, last 7 days'));
+  out.append($('p', 'Families with a cook, by how many of the last 7 days she opened the menu. 5+ days is the pilot target.', 'sub'));
+  const t1 = $('table'); const h1 = $('tr'); h1.append($('th', 'Days opened'), $('th', 'Families', 'n')); t1.append(h1);
+  for (const row of s.cookOpenDays) { const tr = $('tr'); tr.append($('td', row.days + ' of 7'), $('td', String(row.families), 'n')); t1.append(tr); }
+  out.append(Object.assign($('div', undefined, 'card'), {}).appendChild(t1).parentNode);
+
+  out.append($('h2', 'Last 14 days'));
+  const t2 = $('table'); const h2 = $('tr');
+  for (const [c, n] of [['Day'], ['Active families', 1], ['Active cooks', 1], ['Menus seen', 1], ['Week changes', 1], ['New families', 1]]) h2.append($('th', c, n ? 'n' : ''));
+  t2.append(h2);
+  for (const d of s.daily) {
+    const tr = $('tr'); tr.append($('td', d.day));
+    for (const k of ['activeFamilies', 'activeCooks', 'menusSeen', 'weekChanges', 'newFamilies']) tr.append($('td', String(d[k]), 'n'));
+    t2.append(tr);
+  }
+  const c2 = $('div', undefined, 'card'); c2.append(t2); out.append(c2);
+  out.append($('p', 'Updated ' + new Date(s.generatedAt).toLocaleString(), 'sub'));
+}
+document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); load(document.getElementById('k').value); });
+const saved = sessionStorage.getItem('aaharAdmin');
+if (saved) load(saved);
+</script>
+</body></html>`;
+
+/** Privacy policy. CONTACT is filled in from the PRIVACY_CONTACT setting. */
+export const privacyPage = (contact) => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aahar privacy policy</title><style>${STYLE}</style></head>
+<body><main>
+<h1>Aahar privacy policy</h1>
+<p class="sub">Last updated 6 December 2026. This covers the Aahar pilot.</p>
+
+<h2>What Aahar is</h2>
+<p>Aahar plans a family's weekly meals and shares each day's menu with the family's cook in her language.</p>
+
+<h2>What we keep, and why</h2>
+<div class="card">
+<p><b>For a family</b></p>
+<ul>
+  <li>Food choices you enter: diet, non-veg days, how many adults, children and seniors, health focus, foods to avoid, cuisines, favourites and cooking time. These are used to plan your meals.</li>
+  <li>Your week's menu, your own dishes and video links, the festivals you follow and the app language.</li>
+  <li>Your cook's name, language and how she gets the menu. Her mobile number stays on your phone and is used only to open WhatsApp when you send her the invite; it is not sent to our server.</li>
+  <li>If you sign in with Google: your Google account ID and email address, so your plan comes back on a new phone. We do not get your Google password, contacts or anything else from Google.</li>
+</ul>
+<p><b>For a cook</b></p>
+<ul>
+  <li>The name and language the family gave when inviting you, and which homes you cook in.</li>
+  <li>Each day: when you opened the menu, which meals you marked done, and which items you said were finished. The family you cook for sees these.</li>
+</ul>
+<p><b>For everyone</b></p>
+<ul>
+  <li>A simple usage log (for example "opened today's menu") with the time, so we can see whether the pilot is helping. It does not include what you typed.</li>
+</ul>
+</div>
+<p>A "health focus" choice only changes which dishes are suggested. Aahar does not ask for medical records, and its nutrition numbers are estimates, not medical advice.</p>
+
+<h2>What we don't do</h2>
+<ul>
+  <li>We don't sell your data or share it with advertisers.</li>
+  <li>There are no ads and no tracking tools in the app.</li>
+  <li>We don't read your WhatsApp. When you share a list or an invite, Aahar only opens WhatsApp with the text filled in; you choose whether to send it.</li>
+</ul>
+
+<h2>Where it is stored</h2>
+<p>On your phone, and on our server at Hostinger (a hosting company) in a MySQL database. Sign-in keys are stored only in a scrambled form (a hash). Connections to the server use HTTPS.</p>
+
+<h2>How long we keep it</h2>
+<ul>
+  <li>Until you erase it. A sign-in that is not used for 180 days stops working.</li>
+  <li>Invite codes expire after 7 days.</li>
+</ul>
+
+<h2>Your choices</h2>
+<ul>
+  <li><b>See your data:</b> My home → Download my data.</li>
+  <li><b>Erase it (family):</b> My home → Erase my data and start over. This deletes your home, plan, cook links, reports and usage log from the server.</li>
+  <li><b>Erase it (cook):</b> your homes screen → Erase my data. This removes you from every home and deletes your reports and usage log.</li>
+  <li><b>Use it without an account:</b> you can use Aahar without signing in. Your plan is still saved on our server so your cook can see it.</li>
+</ul>
+
+<h2>Children</h2>
+<p>Aahar is for adults running a home. Families enter how many children they cook for, but no child's name or details.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the date at the top changes, and we will tell pilot families directly about any important change.</p>
+
+<h2>Contact</h2>
+<p>${contact}</p>
+</main></body></html>`;

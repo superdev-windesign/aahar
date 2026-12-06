@@ -19,5 +19,8 @@ const verifyGoogle = googleIds.length ? async (idToken) => {
 } : undefined;
 
 const port = Number(process.env.PORT ?? 3000);
-createApp(db, { corsOrigin: process.env.CORS_ORIGIN ?? '*', verifyGoogle })
+createApp(db, {
+  corsOrigin: process.env.CORS_ORIGIN ?? '*', verifyGoogle,
+  adminKey: process.env.ADMIN_KEY ?? '', privacyContact: process.env.PRIVACY_CONTACT ?? '',
+})
   .listen(port, () => console.log(`Aahar API on ${port}${verifyGoogle ? ', Google sign-in on' : ''}`));
