@@ -4,6 +4,9 @@ FROM node:22-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 
+# curl: Coolify's own health check calls the app with curl or wget.
+RUN apk add --no-cache curl
+
 # Install only production dependencies, from the lockfile, before copying code (better layer cache).
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
