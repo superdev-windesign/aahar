@@ -346,7 +346,7 @@ The Google tests use a stand-in for the Google check. Real tokens are tested by 
 | `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
 | Backup script written, not yet scheduled | `npm run backup` writes `backups/aahar-<time>.json.gz` (all tables, newest 14 kept); `node backup.js restore <file>` loads one into an empty database only. Copies stay on the same server. | Run it daily from wherever the API is hosted, and copy files off that server now and then. Supabase also keeps its own daily backups on paid plans. |
 | No error tracking | Errors only show in Hostinger logs | Sentry (Phase 3) |
-| Postgres port not yet run against a real database | All SQL was rewritten for Postgres; only the tests that need no database have run | Create the tables in Supabase, then run the database tests |
+| API tests not yet run against Supabase | Tables are created (migration `aahar_initial_schema`, 6 Dec 2026). The upserts, token expiry, India-date and dashboard queries were checked by hand in a rolled-back transaction, and the public REST API refuses the publishable key (401). The Node test suite hasn't run against it. | Put `DATABASE_URL` in `server/.env`, then run the database tests |
 | The API has no host | Hostinger is disabled; Supabase holds only the data | Re-enable Hostinger, or move the API to another Node host |
 | Deploys are manual archive uploads | | Git auto-deploy |
 | Shared hosting | Fine for a pilot of 20–30 families | Move to a VPS if it grows |
