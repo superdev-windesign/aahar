@@ -346,7 +346,7 @@ The Google tests use a stand-in for the Google check. Real tokens are tested by 
 | No "sign out everywhere" | Only the current phone can sign out | Add when a family asks |
 | A cook left with no homes keeps her record | After a family erases its home, her account stays until she erases it | Clean up cooks with no homes after 30 days |
 | `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
-| No backups beyond Hostinger's own | | Scheduled `mysqldump` (Phase 3) |
+| Backup script written, not yet scheduled | `npm run backup` writes `backups/aahar-<time>.json.gz` (all tables, newest 14 kept); `node backup.js restore <file>` loads one into an empty database only. Copies stay on the same server. | Add a daily cron job in hPanel once Hostinger is back; copy files off the server now and then |
 | No error tracking | Errors only show in Hostinger logs | Sentry (Phase 3) |
 | Dashboard queries not yet run on MySQL | `/admin/stats` is tested without a database only. The Hostinger account was disabled before the database test could run. | Run the database tests once Hostinger is back |
 | Deploys are manual archive uploads | | Git auto-deploy |

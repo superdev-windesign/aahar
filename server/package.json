@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node index.js",
-    "migrate": "node migrate.js"
+    "migrate": "node migrate.js",
+    "backup": "node backup.js"
   },
   "keywords": [],
   "author": "",
