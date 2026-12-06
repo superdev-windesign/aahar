@@ -1,7 +1,8 @@
-// Runs against a real MySQL when TEST_DB_* is set; otherwise only the checks that need no database.
+// Runs against a real Postgres (e.g. a Supabase test project) when TEST_DATABASE_URL is set; otherwise only the checks that need no database.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createApp } from '../app.js';
+import { connect } from '../db.js';
 
 const noDb = { query: async () => { throw new Error('no db in this test'); } };
 async function call(app, method, path, body, token) {
@@ -25,10 +26,9 @@ test('rejects missing token and bad input without touching the database', async 
 });
 
 const env = process.env;
-test('full family and cook flow', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to run against MySQL' }, async () => {
-  const mysql = (await import('mysql2/promise')).default;
+test('full family and cook flow', { skip: !env.TEST_DATABASE_URL && 'set TEST_DATABASE_URL to run against Postgres' }, async () => {
   const { readFile } = await import('node:fs/promises');
-  const db = mysql.createPool({ host: env.TEST_DB_HOST, user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_DB_NAME, multipleStatements: true, dateStrings: ['DATE'] });
+  const db = connect(env.TEST_DATABASE_URL);
   await db.query(await readFile(new URL('../schema.sql', import.meta.url), 'utf8'));
   const app = createApp(db);
   const home = (await call(app, 'POST', '/homes', { name: 'Sharma' })).body;
@@ -50,7 +50,7 @@ test('full family and cook flow', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to
 
   // A token unused for too long stops working.
   const spare = (await call(app, 'POST', '/homes', { name: 'Spare' })).body;
-  await db.query("UPDATE tokens SET last_used_at = NOW() - INTERVAL 200 DAY WHERE owner_id = ? AND role = 'family'", [spare.homeId]);
+  await db.query("UPDATE tokens SET last_used_at = now() - INTERVAL '200 days' WHERE owner_id = ? AND role = 'family'", [spare.homeId]);
   assert.equal((await call(app, 'GET', '/homes/me', null, spare.token)).status, 401, 'idle token expires');
   await db.query("DELETE FROM tokens WHERE owner_id = ? AND role = 'family'", [spare.homeId]);
   await db.query('DELETE FROM homes WHERE id = ?', [spare.homeId]);
@@ -85,10 +85,9 @@ test('Google sign-in is off without a verifier and rejects bad tokens', async ()
   assert.equal((await call(app, 'POST', '/auth/google', { idToken: 'x' })).status, 401);
 });
 
-test('Google sign-in keeps and restores the home', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to run against MySQL' }, async () => {
-  const mysql = (await import('mysql2/promise')).default;
+test('Google sign-in keeps and restores the home', { skip: !env.TEST_DATABASE_URL && 'set TEST_DATABASE_URL to run against Postgres' }, async () => {
   const { readFile } = await import('node:fs/promises');
-  const db = mysql.createPool({ host: env.TEST_DB_HOST, user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_DB_NAME, multipleStatements: true, dateStrings: ['DATE'] });
+  const db = connect(env.TEST_DATABASE_URL);
   await db.query(await readFile(new URL('../schema.sql', import.meta.url), 'utf8'));
   const run = `t${Date.now()}`;
   // The fake verifier treats the token text as the Google account id.
@@ -128,9 +127,8 @@ test('admin stats need the key; privacy page is public', async () => {
   assert.match((await fetchText(app, '/admin')).text, /Admin key/);
 });
 
-test('admin stats add up against the database', { skip: !env.TEST_DB_NAME && 'set TEST_DB_* to run against MySQL' }, async () => {
-  const mysql = (await import('mysql2/promise')).default;
-  const db = mysql.createPool({ host: env.TEST_DB_HOST, user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_DB_NAME, timezone: '+05:30', dateStrings: ['DATE'] });
+test('admin stats add up against the database', { skip: !env.TEST_DATABASE_URL && 'set TEST_DATABASE_URL to run against Postgres' }, async () => {
+  const db = connect(env.TEST_DATABASE_URL);
   const app = createApp(db, { adminKey: 'k' });
   try {
     const before = (await callKey(app, '/admin/stats', 'k')).body;

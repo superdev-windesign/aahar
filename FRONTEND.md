@@ -374,7 +374,7 @@ Each layer may only use the layers below it.
 │ Data            src/data/*        ingredients, recipes,      │
 │   use: nothing                    festivals (bundled)        │
 ├──────────────────────────────────────────────────────────────┤
-│ Server          lib/api.ts →      Hostinger API + MySQL      │
+│ Server          lib/api.ts →      API + Supabase Postgres    │
 │                 BACKEND.md        (optional: offline works)  │
 └──────────────────────────────────────────────────────────────┘
 ```

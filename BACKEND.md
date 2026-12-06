@@ -14,10 +14,10 @@ Status as of 5 December 2026:
 |---|---|
 | Live URL | https://ideal-mediumspringgreen-dog-70.hostingersite.com |
 | Runtime | Node.js 22, Express 5, ES modules |
-| Database | MySQL on Hostinger (`u619480077_aahar`), via `mysql2/promise` |
-| Libraries | `express`, `mysql2`, `dotenv`, `google-auth-library` |
+| Database | Postgres on Supabase (project `zmxerrgrhmyikfzgegfd`), via `pg`. Moved from Hostinger MySQL in December 2026, while the Hostinger account was disabled. |
+| Libraries | `express`, `pg`, `dotenv`, `google-auth-library` |
 | Code | `server/` in this repository, its own `package.json` |
-| Hosting | Hostinger Node.js web hosting, account `u619480077`, deployed from an uploaded archive |
+| Hosting | Hostinger Node.js web hosting, account `u619480077`, deployed from an uploaded archive. The account is disabled; the API needs a host again before it is live. |
 
 The API does three jobs:
 1. It keeps each family's plan, so it isn't only on one phone.
@@ -30,7 +30,7 @@ Planning, nutrition and ration maths all run in the app. The server stores and p
  Family app ──PUT week──►  API  ◄──GET today── Cook app
      ▲                      │                     │
      └──GET status──────────┘◄──POST report───────┘
-                         MySQL
+                    Supabase Postgres
 ```
 
 ---
@@ -42,9 +42,11 @@ Planning, nutrition and ration maths all run in the app. The server stores and p
 | `app.js` | `createApp(db, { corsOrigin, verifyGoogle, limits, adminKey, privacyContact })`. Every API route. It takes the database and the Google check as arguments, so tests can pass fakes. |
 | `admin.js` | Pilot dashboard: `GET /admin` (page) and `GET /admin/stats` (numbers, behind the admin key). |
 | `pages.js` | The HTML for `/admin` and `/privacy`. No outside scripts, fonts or trackers. |
-| `index.js` | Starts the real server: a MySQL pool (India time `+05:30`, `DATE` columns as strings), sets up the Google check from `GOOGLE_CLIENT_IDS`, listens on `PORT`. |
+| `db.js` | `connect(DATABASE_URL)`: a Postgres pool with the routes' call shape, `query(sql, params)` → `[rows]`. Turns `?` into `$1, $2…`; `DATE` columns come back as `YYYY-MM-DD` text, counts as numbers. |
+| `index.js` | Starts the real server: the pool from `db.js`, sets up the Google check from `GOOGLE_CLIENT_IDS`, listens on `PORT`. |
 | `schema.sql` | All tables, `CREATE TABLE IF NOT EXISTS`. Safe to run again. |
-| `migrate.js` | Runs `schema.sql`, then adds columns that came later (currently `homes.profile`) if they're missing. Safe to run again. |
+| `migrate.js` | Runs `schema.sql`. Safe to run again. |
+| `backup.js` | Backup and restore (section 10). |
 | `test/api.test.js` | Node test runner (section 9). |
 | `.env.example` | Settings template. The real `.env` is gitignored. |
 
@@ -55,10 +57,7 @@ Planning, nutrition and ration maths all run in the app. The server stores and p
 | Variable | Example | Notes |
 |---|---|---|
 | `PORT` | `3000` | Hostinger sets its own. |
-| `DB_HOST` | `127.0.0.1` on Hostinger, `srv837.hstgr.io` from outside | From outside, the caller's IP must be allowed under Remote MySQL. |
-| `DB_PORT` | `3306` | |
-| `DB_USER`, `DB_NAME` | `u619480077_aahar` | |
-| `DB_PASSWORD` | | Only in the gitignored `server/.env` and the Hostinger environment variables. Never commit it. |
+| `DATABASE_URL` | `postgresql://postgres.<ref>:<password>@aws-…pooler.supabase.com:5432/postgres` | From the Supabase dashboard → Connect. It holds the database password: only in the gitignored `server/.env` and the host's environment variables. Never commit it. |
 | `CORS_ORIGIN` | `*` | Tighten once the web app has a real address. |
 | `GOOGLE_CLIENT_IDS` | `123-web.apps.googleusercontent.com,123-ios...` | Comma-separated. Empty means Google sign-in is off. |
 | `ADMIN_KEY` | long random string | Unlocks `/admin/stats`. Empty means the dashboard is off (503). |
@@ -280,7 +279,8 @@ Counted per IP, in memory, over a fixed window. Too many requests get **429** wi
 - **Response headers:** `x-powered-by` is off.
 - **CORS:** `CORS_ORIGIN` (`*` for now). Allowed headers are Authorization and Content-Type. Allowed methods are GET, POST, PUT and DELETE.
 - **Secrets:** they're only in the gitignored `.env` and the Hostinger environment variables.
-- **Remote MySQL:** open only to this development PC's IPv4 and IPv6 addresses. The live app connects locally (`127.0.0.1`).
+- **Supabase REST API closed:** every table has row-level security on with no policies, so the publishable key can't read or write them. Only the API server, connecting as the database owner, can.
+- **Time zone:** timestamps are stored in UTC (`TIMESTAMPTZ`). India dates are worked out explicitly (`AT TIME ZONE 'Asia/Kolkata'`, or `today()` in Node), so no query depends on the connection's settings.
 
 - **Rate limits** on the open endpoints, and **token expiry** after 180 idle days (sections 5 and 6).
 
@@ -292,10 +292,10 @@ Not done yet (section 10): HTTPS-only checks in the code (Hostinger provides HTT
 
 Site: `ideal-mediumspringgreen-dog-70.hostingersite.com` (Node.js, Express, entry `index.js`, Node 22, npm, no build step).
 
-1. **Migrate first** if the schema changed: `cd server; npm run migrate`. The `.env` points at the remote host.
+1. **Migrate first** if the schema changed: `cd server; npm run migrate`. The `.env` points at Supabase.
 2. **Zip** the source only, without `node_modules` or `.env`:
    ```powershell
-   Compress-Archive -Path app.js,index.js,migrate.js,schema.sql,package.json,package-lock.json -DestinationPath app.zip -Force
+   Compress-Archive -Path app.js,admin.js,pages.js,db.js,index.js,migrate.js,backup.js,schema.sql,package.json,package-lock.json -DestinationPath app.zip -Force
    ```
 3. **Upload** `app.zip` to `public_html`. Get an upload URL with `hosting_files_generate-upload-url`, then do a TUS upload with curl.
 4. **Build:** `hosting_nodejs_start-build` with `source_type: archive`, `archive_path: app.zip`, `app_type: express`, `entry_file: index.js`, `node_version: 22`.
@@ -324,13 +324,11 @@ npm test
 | Full family and cook flow: home, week, invite, join, code is single-use, cook menu, head count and portions, report, family sees it, idle token expires, cook erases herself, sign-out ends a token. It deletes everything it made. | Yes |
 | Google: links an existing home, restores week and profile on a fresh phone, a second account can't take the home, erase removes the account | Yes |
 
-**Database tests** need these variables pointing at a MySQL database:
-- `TEST_DB_HOST`, `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_NAME`.
+**Database tests** need `TEST_DATABASE_URL` pointing at a Postgres database (best a separate Supabase project or branch, not the pilot's):
 
 ```powershell
-# from server/, using the values in .env (Git Bash)
-set -a; . ./.env; set +a
-TEST_DB_HOST=$DB_HOST TEST_DB_USER=$DB_USER TEST_DB_PASSWORD=$DB_PASSWORD TEST_DB_NAME=$DB_NAME node --test
+# from server/
+$env:TEST_DATABASE_URL = '<connection string>'; npm test
 ```
 
 The Google tests use a stand-in for the Google check. Real tokens are tested by hand once a client ID exists.
@@ -346,8 +344,9 @@ The Google tests use a stand-in for the Google check. Real tokens are tested by 
 | No "sign out everywhere" | Only the current phone can sign out | Add when a family asks |
 | A cook left with no homes keeps her record | After a family erases its home, her account stays until she erases it | Clean up cooks with no homes after 30 days |
 | `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
-| Backup script written, not yet scheduled | `npm run backup` writes `backups/aahar-<time>.json.gz` (all tables, newest 14 kept); `node backup.js restore <file>` loads one into an empty database only. Copies stay on the same server. | Add a daily cron job in hPanel once Hostinger is back; copy files off the server now and then |
+| Backup script written, not yet scheduled | `npm run backup` writes `backups/aahar-<time>.json.gz` (all tables, newest 14 kept); `node backup.js restore <file>` loads one into an empty database only. Copies stay on the same server. | Run it daily from wherever the API is hosted, and copy files off that server now and then. Supabase also keeps its own daily backups on paid plans. |
 | No error tracking | Errors only show in Hostinger logs | Sentry (Phase 3) |
-| Dashboard queries not yet run on MySQL | `/admin/stats` is tested without a database only. The Hostinger account was disabled before the database test could run. | Run the database tests once Hostinger is back |
+| Postgres port not yet run against a real database | All SQL was rewritten for Postgres; only the tests that need no database have run | Create the tables in Supabase, then run the database tests |
+| The API has no host | Hostinger is disabled; Supabase holds only the data | Re-enable Hostinger, or move the API to another Node host |
 | Deploys are manual archive uploads | | Git auto-deploy |
 | Shared hosting | Fine for a pilot of 20–30 families | Move to a VPS if it grows |

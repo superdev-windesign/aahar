@@ -14,7 +14,7 @@ const name = (v) => typeof v === 'string' && v.trim().length > 0 && v.trim().len
 
 /** A token unused for this many days stops working. Each use keeps it alive. */
 export const TOKEN_IDLE_DAYS = 180;
-const FRESH = `last_used_at > NOW() - INTERVAL ${TOKEN_IDLE_DAYS} DAY`;
+const FRESH = `last_used_at > now() - INTERVAL '${TOKEN_IDLE_DAYS} days'`;
 
 /**
  * Per-IP fixed-window limiter, kept in memory (the API runs as one Node process).
@@ -37,7 +37,7 @@ export function limiter(max, windowMs) {
 }
 
 /**
- * `db` is a mysql2/promise pool (or anything with the same `query`).
+ * `db` is the Postgres pool from db.js (or anything with the same `query`: `?` placeholders, returns [rows]).
  * `verifyGoogle(idToken)` resolves to { sub, email, givenName } or throws; without it Google sign-in is off.
  * `limits: false` turns rate limits off (tests).
  */
@@ -67,11 +67,11 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
     (async () => {
       const token = (req.get('authorization') ?? '').replace(/^Bearer /, '');
       const hash = token ? sha(token) : '';
-      const [row] = token ? await q(`SELECT owner_id, last_used_at < NOW() - INTERVAL 1 DAY AS stale FROM tokens
+      const [row] = token ? await q(`SELECT owner_id, last_used_at < now() - INTERVAL '1 day' AS stale FROM tokens
         WHERE hash = ? AND role = ? AND ${FRESH}`, [hash, role]) : [];
       if (!row) return res.status(401).json({ error: 'not signed in' });
       // Touch at most once a day, so most requests stay read-only.
-      if (row.stale) await q('UPDATE tokens SET last_used_at = NOW() WHERE hash = ?', [hash]);
+      if (row.stale) await q('UPDATE tokens SET last_used_at = now() WHERE hash = ?', [hash]);
       req.owner = row.owner_id;
       next();
     })().catch(next);
@@ -85,8 +85,8 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
   // ---- Family ----
   app.post('/homes', limit(20, 60), wrap(async (req, res) => {
     if (!name(req.body?.name)) return res.status(400).json({ error: 'name required' });
-    const r = await q('INSERT INTO homes (name) VALUES (?)', [req.body.name.trim()]);
-    res.status(201).json({ homeId: r.insertId, token: await issue('family', r.insertId) });
+    const [r] = await q('INSERT INTO homes (name) VALUES (?) RETURNING id', [req.body.name.trim()]);
+    res.status(201).json({ homeId: r.id, token: await issue('family', r.id) });
   }));
 
   // Google sign-in. A returning account gets its home back. A new account gets the home of the
@@ -104,7 +104,7 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
       let homeId = tok && !taken ? tok.owner_id : null;
       if (!homeId) {
         const homeName = g.givenName ? `${g.givenName.slice(0, 70)}'s home` : 'My home';
-        homeId = (await q('INSERT INTO homes (name) VALUES (?)', [homeName])).insertId;
+        homeId = (await q('INSERT INTO homes (name) VALUES (?) RETURNING id', [homeName]))[0].id;
       }
       await q('INSERT INTO accounts (google_sub, email, home_id) VALUES (?, ?, ?)', [g.sub, g.email ?? null, homeId]);
       acc = { home_id: homeId };
@@ -142,7 +142,7 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
 
   /** Family clears an item after buying it. */
   app.delete('/homes/me/finished/:item', auth('family'), wrap(async (req, res) => {
-    const rows = await q('SELECT cook_id, day, finished FROM reports WHERE home_id = ? AND day >= ? - INTERVAL 30 DAY', [req.owner, today()]);
+    const rows = await q('SELECT cook_id, day, finished FROM reports WHERE home_id = ? AND day >= ?::date - 30', [req.owner, today()]);
     for (const r of rows) {
       const list = json(r.finished) ?? [];
       if (list.includes(req.params.item)) {
@@ -158,10 +158,10 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
     for (let i = 0; i < 5; i++) {
       const code = newCode();
       try {
-        await q('INSERT INTO invites (code, home_id, cook_name, cook_lang, can_report, expires_at) VALUES (?, ?, ?, ?, ?, NOW() + INTERVAL 7 DAY)',
+        await q("INSERT INTO invites (code, home_id, cook_name, cook_lang, can_report, expires_at) VALUES (?, ?, ?, ?, ?, now() + INTERVAL '7 days')",
           [code, req.owner, cookName.trim(), lang, !!canReport]);
         return res.status(201).json({ code, expiresInDays: 7 });
-      } catch (e) { if (e.code !== 'ER_DUP_ENTRY') throw e; }
+      } catch (e) { if (e.code !== '23505') throw e; } // 23505 = unique violation: code taken, try another
     }
     throw new Error('could not make a unique code');
   }));
@@ -190,14 +190,14 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
   // 10 tries per 15 minutes per IP makes guessing a 6-letter code impractical.
   app.post('/cook/join', limit(10, 15), wrap(async (req, res) => {
     const code = String(req.body?.code ?? '').toUpperCase().replace(/\s/g, '');
-    const [inv] = await q('SELECT * FROM invites WHERE code = ? AND used_at IS NULL AND expires_at > NOW()', [code]);
+    const [inv] = await q('SELECT * FROM invites WHERE code = ? AND used_at IS NULL AND expires_at > now()', [code]);
     if (!inv) return res.status(404).json({ error: 'code not found or expired' });
     const token = (req.get('authorization') ?? '').replace(/^Bearer /, '');
     const [existing] = token ? await q(`SELECT owner_id FROM tokens WHERE hash = ? AND role = 'cook' AND ${FRESH}`, [sha(token)]) : [];
     let cookId = existing?.owner_id;
-    if (!cookId) cookId = (await q('INSERT INTO cooks (name, lang) VALUES (?, ?)', [inv.cook_name, inv.cook_lang])).insertId;
-    await q('INSERT INTO home_cooks (home_id, cook_id, can_report) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE can_report = VALUES(can_report)', [inv.home_id, cookId, inv.can_report]);
-    await q('UPDATE invites SET used_at = NOW() WHERE code = ?', [code]);
+    if (!cookId) cookId = (await q('INSERT INTO cooks (name, lang) VALUES (?, ?) RETURNING id', [inv.cook_name, inv.cook_lang]))[0].id;
+    await q('INSERT INTO home_cooks (home_id, cook_id, can_report) VALUES (?, ?, ?) ON CONFLICT (home_id, cook_id) DO UPDATE SET can_report = EXCLUDED.can_report', [inv.home_id, cookId, inv.can_report]);
+    await q('UPDATE invites SET used_at = now() WHERE code = ?', [code]);
     res.status(201).json({ cookId, homeId: inv.home_id, token: existing ? token : await issue('cook', cookId) });
   }));
 
@@ -211,7 +211,7 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
       const week = json(h.week);
       const start = h.week_start ? new Date(h.week_start).toISOString().slice(0, 10) : null;
       const offset = start ? Math.round((Date.parse(day) - Date.parse(start)) / 864e5) : -1;
-      await q('INSERT INTO reports (home_id, cook_id, day, seen_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE seen_at = COALESCE(seen_at, NOW())', [h.id, req.owner, day]);
+      await q('INSERT INTO reports (home_id, cook_id, day, seen_at) VALUES (?, ?, ?, now()) ON CONFLICT (home_id, cook_id, day) DO UPDATE SET seen_at = COALESCE(reports.seen_at, now())', [h.id, req.owner, day]);
       const [r] = await q('SELECT done, finished FROM reports WHERE home_id = ? AND cook_id = ? AND day = ?', [h.id, req.owner, day]);
       const prefs = json(h.prefs);
       out.push({
@@ -240,7 +240,7 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
     const [r] = await q('SELECT done FROM reports WHERE home_id = ? AND cook_id = ? AND day = ?', [homeId, req.owner, day]);
     const mergedDone = { ...(json(r?.done) ?? {}), ...(done && typeof done === 'object' ? done : {}) };
     await q(`INSERT INTO reports (home_id, cook_id, day, done, finished) VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE done = VALUES(done), finished = COALESCE(VALUES(finished), finished)`,
+             ON CONFLICT (home_id, cook_id, day) DO UPDATE SET done = EXCLUDED.done, finished = COALESCE(EXCLUDED.finished, reports.finished)`,
       [homeId, req.owner, day, JSON.stringify(mergedDone), finished === undefined ? null : JSON.stringify(finished)]);
     res.json({ ok: true });
   }));

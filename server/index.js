@@ -1,13 +1,9 @@
 import 'dotenv/config';
 import { OAuth2Client } from 'google-auth-library';
-import mysql from 'mysql2/promise';
 import { createApp } from './app.js';
+import { connect } from './db.js';
 
-const db = mysql.createPool({
-  host: process.env.DB_HOST, port: Number(process.env.DB_PORT ?? 3306),
-  user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: process.env.DB_NAME,
-  connectionLimit: 5, timezone: '+05:30', dateStrings: ['DATE'],
-});
+const db = connect();
 
 // Comma-separated OAuth client IDs (web, iOS, Android) whose Google ID tokens are accepted.
 const googleIds = (process.env.GOOGLE_CLIENT_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);

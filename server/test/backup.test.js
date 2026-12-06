@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { KEEP, restore, TABLES, writeBackup } from '../backup.js';
 
-// A tiny stand-in for MySQL: SELECT * / COUNT(*) / INSERT on in-memory tables.
+// A tiny stand-in for Postgres: SELECT * / COUNT(*) / INSERT on in-memory tables.
 function fakeDb(tables) {
   return {
     async query(sql, vals) {
-      const t = sql.match(/`(\w+)`/)[1];
+      const t = sql.match(/(?:FROM|INTO) (\w+)/)[1];
       if (sql.startsWith('SELECT COUNT')) return [[{ n: (tables[t] ?? []).length }]];
       if (sql.startsWith('SELECT')) return [tables[t] ?? []];
-      const cols = [...sql.matchAll(/`(\w+)`/g)].slice(1).map((m) => m[1]);
+      const cols = [...sql.matchAll(/"(\w+)"/g)].map((m) => m[1]);
       (tables[t] ??= []).push(Object.fromEntries(cols.map((c, i) => [c, vals[i]])));
       return [{}];
     },
