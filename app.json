@@ -5,7 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "aharproject",
+    "scheme": [
+      "aharproject",
+      "com.googleusercontent.apps.839767904556-mch7rppu3ffo4hhn40duuedim84hscnn"
+    ],
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon",
