@@ -307,6 +307,31 @@ Site: `ideal-mediumspringgreen-dog-70.hostingersite.com` (Node.js, Express, entr
 
 **Later:** connecting the GitHub repository with `hosting_deploy` would rebuild automatically on every push. It needs GitHub connected in hPanel.
 
+### 8.1 Deploying on Coolify (Hetzner)
+
+The API also runs as a Docker container: `server/Dockerfile` (Node 22 Alpine, production dependencies only, runs as the unprivileged `node` user). `server/.dockerignore` keeps `.env`, `node_modules`, backups and tests out of the image.
+
+**First setup in Coolify**
+1. **New resource → Application**, from the Git repository. Coolify needs the repository on GitHub (or another Git host) first.
+2. **Build pack:** Dockerfile. **Base directory:** `/server`. **Port:** `3000`.
+3. **Environment variables**, entered in Coolify only, never committed:
+   - `DATABASE_URL`: the Supabase session-pooler string.
+   - `GOOGLE_CLIENT_IDS`: the web and iOS client IDs, comma-separated.
+   - `ADMIN_KEY`: a long random string.
+   - `PRIVACY_CONTACT`: the email shown on `/privacy`.
+   - `CORS_ORIGIN`: `*` for now.
+4. **Domain:** for example `https://api.yourdomain.com`. Coolify gets the HTTPS certificate. Point the domain's DNS `A` record at the Hetzner server first.
+5. **Health check:** the image has one, calling `/health`. That endpoint also checks the database, so a wrong `DATABASE_URL` shows the container as unhealthy.
+
+**Proxies and rate limits.** The rate limits use the caller's address, and `app.set('trust proxy', 1)` trusts exactly one proxy in front. Coolify's Traefik is that one. If Cloudflare's orange-cloud proxy is also put in front, there are two, and the setting must change to `2`. Otherwise every visitor shares one limit.
+
+**Backups.** Add a Coolify **Scheduled task** on the app: command `node backup.js`, daily. The container's disk is wiped on each deploy, so set `BACKUP_DIR` to a mounted volume (Coolify → Storages) and copy files off the server now and then.
+
+**After the first deploy:**
+1. Check `https://<domain>/health` gives `{"ok":true}`.
+2. Put the new address in the app: `EXPO_PUBLIC_API_URL` in `.env` and in each `eas.json` profile.
+3. Run a real round trip: create a home, save a week, then erase it.
+
 ---
 
 ## 9. Tests
