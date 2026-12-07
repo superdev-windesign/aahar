@@ -95,7 +95,8 @@ The tab bar is on every screen that passes `tabs`. Its order is Today, Week, Fee
 | `/today` | `today.tsx` | Festival card, three meal cards (tap to open the recipe, swap button), cook status card, health card. Fetches news from the server each time it comes into view. |
 | `/week` | `week.tsx` | Seven days × three meals, swap any meal, "Remake week". Opened with `?add=<recipeId>` it becomes a picker for where to put a dish. |
 | `/feed` | `feed.tsx` | "New this week" dish ideas, each opens its recipe or adds to the week. |
-| `/ration` | `ration.tsx` | Shopping list from the plan, by aisle. Whole month or fresh this week. Tick what you have. Cook's finished items at the top. Share on WhatsApp. |
+| `/ration` | `ration.tsx` | Shopping list from the plan, by aisle. Whole month or fresh this week. Tick what you have. Cook's finished items at the top. Share on WhatsApp. Link to Cook from home. |
+| `/pantry` | `pantry.tsx` | **Cook from home.** Dishes the family can make from what it ticked on Ration, for breakfast, lunch or dinner (starts on the next meal by the clock). "Ready to cook" (nothing missing) and "Buy one thing" (names it). Pick one → "Cook this for dinner" puts it in today's plan, keeping today's sides. Logic in `lib/pantry.ts`: only dishes the family's hard rules allow today; oil, ghee and the sweeteners-and-seeds shelf count as always at home; anything the cook reported finished counts as not at home; dishes using up vegetables and dairy rank first. Also linked from Today. |
 | `/home` | `home.tsx` | Cook card, Google card (sign in or signed-in email), edit rows, festivals followed, next festival, download data, plan price note, erase. |
 
 ### 4.3 Other family screens
@@ -609,6 +610,7 @@ With `?edit=1`: no step bar, the note "Changes apply the next time you remake th
  │ ☑ Rice                  2 kg   │      ticked = sub colour
  └────────────────────────────────┘
  Tick what you already have at home.     T sub
+ [ What can I cook from home? ]          Btn outline → /pantry
  ─ footer ─
  [     Share list on WhatsApp     ]
  ─ tabs ─

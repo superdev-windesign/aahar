@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ING } from '../data/ingredients';
@@ -58,6 +59,7 @@ export default function Ration() {
         </View>
       ))}
       <T v="sub">{t('Tick what you already have at home.')}</T>
+      <Btn kind="outline" title={t('What can I cook from home?')} onPress={() => router.push('/pantry')} />
     </Screen>
   );
 }

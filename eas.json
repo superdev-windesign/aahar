@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io",
+        "EXPO_PUBLIC_API_URL": "https://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "839767904556-s3to0voe0tqjtim1g0uf5urfhndceknk.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "839767904556-mch7rppu3ffo4hhn40duuedim84hscnn.apps.googleusercontent.com"
       }
@@ -16,7 +16,7 @@
     "pilot": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io",
+        "EXPO_PUBLIC_API_URL": "https://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "839767904556-s3to0voe0tqjtim1g0uf5urfhndceknk.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "839767904556-mch7rppu3ffo4hhn40duuedim84hscnn.apps.googleusercontent.com"
       }
@@ -24,7 +24,7 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io",
+        "EXPO_PUBLIC_API_URL": "https://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "839767904556-s3to0voe0tqjtim1g0uf5urfhndceknk.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "839767904556-mch7rppu3ffo4hhn40duuedim84hscnn.apps.googleusercontent.com"
       }

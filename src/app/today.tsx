@@ -67,6 +67,7 @@ export default function Today() {
           </Card>
         );
       })}
+      <Btn kind="link" title={t('What can I cook from home?')} onPress={() => router.push('/pantry')} />
 
       {cook ? (
         <Card>

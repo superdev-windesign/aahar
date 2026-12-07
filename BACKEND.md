@@ -12,7 +12,7 @@ Status as of 5 December 2026:
 
 | | |
 |---|---|
-| Live URL | http://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io (Coolify on Hetzner; temporary address, plain http). The old Hostinger address is down. |
+| Live URL | https://obpwrerg1h3qt05q3qv7n1fy.189.72.183.155.sslip.io (Coolify on Hetzner, Let's Encrypt certificate; http redirects to https). The old Hostinger address is down. |
 | Runtime | Node.js 22, Express 5, ES modules |
 | Database | Postgres on Supabase (project `zmxerrgrhmyikfzgegfd`), via `pg`. Moved from Hostinger MySQL in December 2026, while the Hostinger account was disabled. |
 | Libraries | `express`, `pg`, `dotenv`, `google-auth-library` |
