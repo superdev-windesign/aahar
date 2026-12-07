@@ -40,6 +40,9 @@ export function useGoogleSignIn(onDone: (returning: boolean) => void) {
   const unset = 'not-set';
   const [request, , prompt] = Google.useIdTokenAuthRequest({
     webClientId: IDS.web || unset, iosClientId: IDS.ios || unset, androidClientId: IDS.android || unset,
+    // On web the library would use the current page (…/welcome, …/home), which Google refuses
+    // (redirect_uri_mismatch). Always send the bare site address, as registered in Google Cloud.
+    ...(Platform.OS === 'web' && typeof window !== 'undefined' ? { redirectUri: window.location.origin } : {}),
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
