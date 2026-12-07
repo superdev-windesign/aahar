@@ -3,7 +3,7 @@ import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { api, online } from './api';
+import { api, ApiError, online } from './api';
 import { DEFAULT_PREFS, type Day, type Prefs } from './planner';
 import { useStore } from './store';
 import type { Profile } from './sync';
@@ -67,8 +67,13 @@ export function useGoogleSignIn(onDone: (returning: boolean) => void) {
         st.rollWeek();
       }
       onDone(r.returning);
-    } catch {
-      setError('Could not sign in. Check the internet and try again.');
+    } catch (e) {
+      // Say which side failed: a network error has no status; the server answers 503 when sign-in is off.
+      const status = e instanceof ApiError ? e.status : 0;
+      setError(status === 503 ? 'Google sign-in is not switched on at the server yet. Continue without signing in for now.'
+        : status === 401 ? 'Google sign-in was not accepted. Try again, or continue without signing in.'
+        : status ? 'The server had a problem. Try again in a minute.'
+        : 'Could not reach the server. Check the internet and try again.');
     } finally {
       setBusy(false);
     }
