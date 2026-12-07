@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -18,8 +19,13 @@ const IDS = {
   android: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
 };
 const mine = Platform.OS === 'ios' ? IDS.ios : Platform.OS === 'android' ? IDS.android : IDS.web;
-/** Google sign-in needs the server and a client ID for this platform. */
-export const googleReady = online && !!mine;
+/**
+ * Expo Go on a phone runs under Expo's own bundle ID and exp:// links, which Google refuses
+ * ("Access blocked", invalid_request). Sign-in works only in our own build there.
+ */
+const inExpoGo = Platform.OS !== 'web' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+/** Google sign-in needs the server, a client ID for this platform, and our own app build. */
+export const googleReady = online && !!mine && !inExpoGo;
 
 type AuthResult = {
   token: string; returning: boolean; email: string | null;

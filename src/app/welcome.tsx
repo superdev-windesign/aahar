@@ -34,13 +34,13 @@ export default function Welcome() {
         {googleReady && (
           <Btn title={google.busy ? '…' : t('Continue with Google')} disabled={!google.ready || google.busy} onPress={google.signIn} />
         )}
-        <Btn kind={googleReady ? 'outline' : 'primary'} title={googleReady ? 'Continue without signing in' : t('Continue with phone number')} onPress={next} />
+        <Btn kind={googleReady ? 'outline' : 'primary'} title={googleReady ? t('Continue without signing in') : t('Get started')} onPress={next} />
       </View>
       {google.error ? <T v="sub" style={{ color: C.nonveg }}>{google.error}</T> : null}
       <T v="sub">
         {googleReady
-          ? 'Sign in with Google to keep your plan if you change phones.'
-          : 'Preview build: sign-in is not connected yet. This button goes straight to setup.'}
+          ? t('Sign in with Google to keep your plan if you change phones.')
+          : t('Your plan is saved on this phone. Google sign-in comes in the installed app.')}
       </T>
     </Screen>
   );
