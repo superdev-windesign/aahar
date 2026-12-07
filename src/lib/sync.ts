@@ -57,6 +57,18 @@ export async function clearFinished(item: string) {
   if (online && token) await api('DELETE', `/homes/me/finished/${encodeURIComponent(item)}`, undefined, token);
 }
 
+/**
+ * Signs this phone out of the family's Google account: the server forgets this phone's token,
+ * and the phone forgets the plan (it stays on the server under the Google account).
+ * A cook sign-in on the same phone is kept.
+ */
+export async function signOut() {
+  const { homeToken: token, cookToken, cookRemind, reset, set } = useStore.getState();
+  if (online && token) await api('DELETE', '/auth/token', undefined, token).catch(() => {});
+  reset();
+  set({ cookToken, cookRemind });
+}
+
 export async function eraseHome() {
   const { homeToken: token } = useStore.getState();
   if (online && token) await api('DELETE', '/homes/me', undefined, token);

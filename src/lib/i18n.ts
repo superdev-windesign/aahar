@@ -12,6 +12,8 @@ const HI: Record<string, string> = {
   'Tick what you already have at home on the Ration page, and dishes you can make will show here.': 'राशन पेज पर जो घर में है उस पर टिक करें, फिर यहाँ दिखेगा कि क्या बन सकता है।',
   'Nothing fits with what is at home. Tick more items on the Ration page.': 'घर के सामान से कुछ नहीं बनता। राशन पेज पर और चीज़ें टिक करें।',
   'Oil, ghee, sugar and seeds are taken as always at home. Dishes that use up vegetables and dairy come first.': 'तेल, घी, चीनी और बीज हमेशा घर में माने गए हैं। सब्ज़ी और दूध-दही पहले खत्म करने वाले व्यंजन ऊपर हैं।',
+  'Signed in with Google': 'Google से साइन इन है', 'Sign out': 'साइन आउट करें',
+  'Tap again to sign out. Your plan stays in your Google account.': 'साइन आउट के लिए फिर से दबाएँ। आपका प्लान Google खाते में सुरक्षित रहेगा।',
   'Continue without signing in': 'बिना साइन इन किए आगे बढ़ें', 'Get started': 'शुरू करें',
   'Sign in with Google to keep your plan if you change phones.': 'Google से साइन इन करें, ताकि फ़ोन बदलने पर भी आपका प्लान बना रहे।',
   'Your plan is saved on this phone. Google sign-in comes in the installed app.': 'आपका प्लान इसी फ़ोन में सेव है। Google साइन इन इंस्टॉल किए गए ऐप में मिलेगा।',

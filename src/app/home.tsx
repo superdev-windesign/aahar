@@ -6,7 +6,7 @@ import { iso, longDate, parseIso } from '../lib/dates';
 import { googleReady, useGoogleSignIn } from '../lib/google';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { eraseHome } from '../lib/sync';
+import { eraseHome, signOut } from '../lib/sync';
 import { F } from '../theme';
 import { Btn, Card, Chip, Icon, Row, Screen, T, Wrap } from '../ui/kit';
 import { flip } from '../ui/setup';
@@ -21,6 +21,7 @@ export default function Home() {
   const { cook, faiths, googleEmail, set, reset } = useStore();
   const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const google = useGoogleSignIn(() => setNote('Signed in. Your plan is saved to your Google account.'));
   const next = OCCASIONS.find((o) => o.date >= iso(new Date()) && faiths.includes(o.faith));
 
@@ -40,8 +41,13 @@ export default function Home() {
       </Card>
       {googleEmail ? (
         <Card>
-          <T v="label">Signed in with Google</T>
+          <T v="label">{t('Signed in with Google')}</T>
           <T>{googleEmail}</T>
+          <Btn kind="link" title={signingOut ? t('Tap again to sign out. Your plan stays in your Google account.') : t('Sign out')}
+            onPress={() => {
+              if (!signingOut) return setSigningOut(true);
+              signOut().finally(() => router.replace('/welcome'));
+            }} />
         </Card>
       ) : googleReady && (
         <Card>
