@@ -327,6 +327,17 @@ The API also runs as a Docker container: `server/Dockerfile` (Node 22 Alpine, pr
 
 **Backups.** Add a Coolify **Scheduled task** on the app: command `node backup.js`, daily. The container's disk is wiped on each deploy, so set `BACKUP_DIR` to a mounted volume (Coolify → Storages) and copy files off the server now and then.
 
+**Cleanup.** Add a second daily **Scheduled task**: command `node cleanup.js`, run after the backup. It deletes, in this order:
+
+| What | When |
+|---|---|
+| Sign-in tokens | unused for 180 days (they already stopped working), or whose home or cook is gone |
+| Invites | 30 days after they expired or were used |
+| Cooks in no home | joined over 30 days ago and haven't used the app for 30 days, with their tokens and usage log |
+| Usage log | entries of erased homes or cooks, and anything over a year old |
+
+`node cleanup.js --dry-run` only counts. The privacy page states these same limits. The SQL was checked on Supabase in a rolled-back transaction, one example of each case.
+
 **After the first deploy:**
 1. Check `https://<domain>/health` gives `{"ok":true}`.
 2. Put the new address in the app: `EXPO_PUBLIC_API_URL` in `.env` and in each `eas.json` profile.
@@ -367,7 +378,7 @@ The Google tests use a stand-in for the Google check. Real tokens are tested by 
 | Tests run against the live database | They clean up after themselves now, but a mistake in a test could still touch real pilot data | Separate test database before families join |
 | Rate limits are per process and in memory | They reset on restart | Fine for one process. Use the database or Redis if the API ever runs as several. |
 | No "sign out everywhere" | Only the current phone can sign out | Add when a family asks |
-| A cook left with no homes keeps her record | After a family erases its home, her account stays until she erases it | Clean up cooks with no homes after 30 days |
+| Cleanup script written, not yet scheduled | `cleanup.js` removes cooks with no homes, dead tokens, old invites and old usage log (section 8.1) | Add the daily Coolify scheduled task |
 | `CORS_ORIGIN=*` | Any website can call the API (it still needs a token) | Set the real web address |
 | Backup script written, not yet scheduled | `npm run backup` writes `backups/aahar-<time>.json.gz` (all tables, newest 14 kept); `node backup.js restore <file>` loads one into an empty database only. Copies stay on the same server. | Run it daily from wherever the API is hosted, and copy files off that server now and then. Supabase also keeps its own daily backups on paid plans. |
 | No error tracking | Errors only show in Hostinger logs | Sentry (Phase 3) |

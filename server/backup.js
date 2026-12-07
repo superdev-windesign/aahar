@@ -50,7 +50,7 @@ export async function restore(db, buf) {
   return Object.fromEntries(TABLES.map((t) => [t, (data.tables[t] ?? []).length]));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { connect } = await import('./db.js');
   const db = connect();
   try {

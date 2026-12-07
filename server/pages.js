@@ -126,8 +126,10 @@ export const privacyPage = (contact) => `<!DOCTYPE html>
 
 <h2>How long we keep it</h2>
 <ul>
-  <li>Until you erase it. A sign-in that is not used for 180 days stops working.</li>
-  <li>Invite codes expire after 7 days.</li>
+  <li>Until you erase it. A sign-in that is not used for 180 days stops working, and is then deleted.</li>
+  <li>Invite codes expire after 7 days, and are deleted 30 days after they expire or are used.</li>
+  <li>A cook who is in no home and has not opened the app for 30 days is deleted, with her usage log.</li>
+  <li>The usage log is deleted after one year.</li>
 </ul>
 
 <h2>Your choices</h2>
