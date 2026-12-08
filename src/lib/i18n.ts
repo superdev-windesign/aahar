@@ -43,6 +43,13 @@ const HI: Record<string, string> = {
   'For you': 'आपके लिए', 'High protein': 'ज़्यादा प्रोटीन', 'Under 20 min': '20 मिनट से कम', 'Millets': 'मोटा अनाज', 'protein': 'प्रोटीन',
   'Six picks, changing every week': 'हर हफ़्ते छह नए व्यंजन', 'Pick of the week': 'इस हफ़्ते की पसंद', 'More to try': 'और आज़माएँ',
   'Already in your week': 'पहले से आपके हफ़्ते में है', 'In your week': 'हफ़्ते में है', 'Nothing matches this filter with your food choices.': 'आपकी पसंद में इस फ़िल्टर से कुछ नहीं मिला।',
+  'Vegetarian': 'शाकाहारी', 'Eggetarian': 'अंडा-शाकाहारी', 'Non-veg': 'मांसाहारी', 'Jain': 'जैन', 'Vegan': 'वीगन', 'Mixed': 'मिला-जुला', 'home': 'घर',
+  'adults': 'बड़े', 'children': 'बच्चे', 'seniors': 'बुज़ुर्ग', 'Up to': 'अधिकतम', 'Saved on this phone only': 'सिर्फ़ इसी फ़ोन में सेव', 'Cook': 'कुक', 'Settings': 'सेटिंग',
+  'not joined yet': 'अभी जुड़ी नहीं', 'She gets the menu every day in her language.': 'उसे हर दिन मेनू उसकी भाषा में मिलेगा।', "Open the cook's view": 'कुक का व्यू खोलें',
+  'Next occasion': 'अगला त्योहार', 'Account and data': 'खाता और डेटा', 'Keep your plan safe': 'अपना प्लान सुरक्षित रखें',
+  'Sign in with Google to get your plan back on a new phone.': 'नए फ़ोन पर प्लान वापस पाने के लिए Google से साइन इन करें।',
+  'Tap again to erase everything': 'सब मिटाने के लिए फिर से दबाएँ', 'Erase my data and start over': 'मेरा डेटा मिटाएँ और फिर से शुरू करें',
+  "Family plan: price not decided yet. Your cook's side is always free.": 'फ़ैमिली प्लान: कीमत अभी तय नहीं। कुक के लिए हमेशा मुफ़्त।',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };

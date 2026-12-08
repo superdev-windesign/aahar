@@ -1,20 +1,17 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Share } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { FAITHS, OCCASIONS } from '../data/occasions';
 import { iso, longDate, parseIso } from '../lib/dates';
 import { googleReady, useGoogleSignIn } from '../lib/google';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { eraseHome, signOut } from '../lib/sync';
-import { F } from '../theme';
+import { C, F } from '../theme';
 import { Btn, Card, Chip, Icon, Row, Screen, T, Wrap } from '../ui/kit';
 import { flip } from '../ui/setup';
 
-const ROWS: [string, Href][] = [
-  ['Food choices', '/diet?edit=1'], ['Family and health', '/family?edit=1'], ['Taste and time', '/taste?edit=1'],
-  ['Language', '/language'], ['Health this week', '/health'],
-];
+const DIET: Record<string, string> = { veg: 'Vegetarian', egg: 'Eggetarian', nonveg: 'Non-veg', jain: 'Jain', vegan: 'Vegan', mixed: 'Mixed' };
 
 export default function Home() {
   const t = useT();
@@ -31,53 +28,106 @@ export default function Home() {
     catch { setNote('Sharing is not available here. Try on your phone.'); }
   };
 
+  const { prefs, lang } = useStore();
+  const people = [`${prefs.adults} ${t('adults')}`, prefs.kids ? `${prefs.kids} ${t('children')}` : '', prefs.seniors ? `${prefs.seniors} ${t('seniors')}` : ''].filter(Boolean).join(', ');
+  const rows: [string, string, Href][] = [
+    ['Food choices', `${t(DIET[prefs.diet] ?? prefs.diet)}${prefs.noOnion ? ` · ${t('No onion, no garlic')}` : ''}`, '/diet?edit=1'],
+    ['Family and health', people, '/family?edit=1'],
+    ['Taste and time', `${t('Up to')} ${prefs.maxTime} min`, '/taste?edit=1'],
+    ['Language', lang === 'hi' ? 'हिन्दी' : 'English', '/language'],
+    ['Health this week', prefs.focus.map(t).join(', ') || '—', '/health'],
+  ];
+
   return (
     <Screen tabs title={t('My home')}>
-      <Card>
-        <T style={{ fontFamily: F.semi }}>{cook ? cook.name : t('Add your cook')}</T>
-        <T v="sub">{cook ? `${cook.via === 'app' ? 'Aahar app' : 'WhatsApp'} · ${cook.lang === 'hi' ? 'हिन्दी' : 'English'}` : 'No cook added yet.'}</T>
-        <Btn kind="outline" title={cook ? t('Manage') : t('Add')} onPress={() => router.push('/invite-cook')} />
-        <Btn kind="link" title="Open the cook's view" onPress={() => router.push('/cook')} />
+      <View style={st.hero}>
+        <View style={st.avatar}><Icon name="home" size={26} color="#FFFFFF" /></View>
+        <View style={{ flex: 1 }}>
+          <T style={{ fontFamily: F.head, fontSize: 20, lineHeight: 26, color: '#FFFFFF' }}>{t(DIET[prefs.diet] ?? '')} {t('home')}</T>
+          <T v="sub" style={{ color: '#C9DDCB' }}>{people}</T>
+          <T v="sub" style={{ color: '#C9DDCB' }}>{googleEmail ? `✓ ${googleEmail}` : t('Saved on this phone only')}</T>
+        </View>
+      </View>
+
+      <T v="label" style={st.section}>{t('Cook')}</T>
+      <Card onPress={() => router.push('/invite-cook')} label={cook ? cook.name : t('Add your cook')}
+        side={<Icon name="next" color={C.sub} />}>
+        <Row>
+          <View style={[st.circle, { backgroundColor: cook ? C.tint : C.ground }]}>
+            {cook ? <T style={{ fontFamily: F.semi, color: C.green, fontSize: 18 }}>{cook.name.slice(0, 1).toUpperCase()}</T> : <Icon name="plus" color={C.green} />}
+          </View>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: F.semi }}>{cook ? cook.name : t('Add your cook')}</T>
+            <T v="sub">{cook ? `${cook.via === 'app' ? 'Aahar app' : 'WhatsApp'} · ${cook.lang === 'hi' ? 'हिन्दी' : 'English'}${cook.linked === false ? ` · ${t('not joined yet')}` : ''}` : t('She gets the menu every day in her language.')}</T>
+          </View>
+        </Row>
       </Card>
-      {googleEmail ? (
-        <Card>
-          <T v="label">{t('Signed in with Google')}</T>
-          <T>{googleEmail}</T>
-          <Btn kind="link" title={signingOut ? t('Tap again to sign out. Your plan stays in your Google account.') : t('Sign out')}
-            onPress={() => {
-              if (!signingOut) return setSigningOut(true);
-              signOut().finally(() => router.replace('/welcome'));
-            }} />
+      {cook && <Btn kind="link" title={t("Open the cook's view")} onPress={() => router.push('/cook')} />}
+
+      <T v="label" style={st.section}>{t('Settings')}</T>
+      <View style={st.group}>
+        {rows.map(([label, sub, href], i) => (
+          <Pressable key={label} accessibilityRole="button" accessibilityLabel={t(label)} onPress={() => router.push(href)}
+            style={({ pressed }) => [st.item, i > 0 && st.line, pressed && { backgroundColor: C.ground }]}>
+            <View style={{ flex: 1 }}>
+              <T>{t(label)}</T>
+              <T v="sub" numberOfLines={1}>{sub}</T>
+            </View>
+            <Icon name="next" color={C.sub} />
+          </Pressable>
+        ))}
+      </View>
+
+      <T v="label" style={st.section}>{t('Occasions I follow')}</T>
+      <Wrap>{FAITHS.map((f) => <Chip key={f} label={f} on={faiths.includes(f)} onPress={() => set({ faiths: flip(faiths, f) })} />)}</Wrap>
+      {next && (
+        <Card onPress={() => router.push({ pathname: '/occasion', params: { id: next.id } })} style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <T v="label" style={{ color: C.turmericText }}>{t('Next occasion')}</T>
+              <T style={{ fontFamily: F.semi, color: C.turmericText }}>{next.name} · {longDate(parseIso(next.date))}</T>
+            </View>
+            <Icon name="next" color={C.turmericText} />
+          </Row>
         </Card>
-      ) : googleReady && (
+      )}
+
+      <T v="label" style={st.section}>{t('Account and data')}</T>
+      {!googleEmail && googleReady && (
         <Card>
-          <T style={{ fontFamily: F.semi }}>Keep your plan safe</T>
-          <T v="sub">Sign in with Google to get your plan back on a new phone.</T>
+          <T style={{ fontFamily: F.semi }}>{t('Keep your plan safe')}</T>
+          <T v="sub">{t('Sign in with Google to get your plan back on a new phone.')}</T>
           <Btn kind="outline" title={google.busy ? '…' : t('Continue with Google')} disabled={!google.ready || google.busy} onPress={google.signIn} />
           {google.error ? <T v="sub">{google.error}</T> : null}
         </Card>
       )}
-      {ROWS.map(([label, href]) => (
-        <Card key={label} onPress={() => router.push(href)}>
-          <Row><T style={{ flex: 1 }}>{t(label)}</T><Icon name="next" /></Row>
-        </Card>
-      ))}
-      <T v="h2">{t('Occasions I follow')}</T>
-      <Wrap>{FAITHS.map((f) => <Chip key={f} label={f} on={faiths.includes(f)} onPress={() => set({ faiths: flip(faiths, f) })} />)}</Wrap>
-      {next && (
-        <Card onPress={() => router.push({ pathname: '/occasion', params: { id: next.id } })}>
-          <T v="label">Next occasion</T>
-          <T>{next.name} · {longDate(parseIso(next.date))}</T>
-        </Card>
-      )}
-      <Btn kind="outline" title={t('Download my data')} onPress={download} />
+      <View style={st.group}>
+        <Pressable accessibilityRole="button" onPress={download} style={({ pressed }) => [st.item, pressed && { backgroundColor: C.ground }]}>
+          <T style={{ flex: 1 }}>{t('Download my data')}</T><Icon name="next" color={C.sub} />
+        </Pressable>
+        {googleEmail ? (
+          <Pressable accessibilityRole="button" style={({ pressed }) => [st.item, st.line, pressed && { backgroundColor: C.ground }]}
+            onPress={() => { if (!signingOut) return setSigningOut(true); signOut().finally(() => router.replace('/welcome')); }}>
+            <T style={{ flex: 1, color: C.green }}>{signingOut ? t('Tap again to sign out. Your plan stays in your Google account.') : t('Sign out')}</T>
+          </Pressable>
+        ) : null}
+        <Pressable accessibilityRole="button" style={({ pressed }) => [st.item, st.line, pressed && { backgroundColor: C.warnTint }]}
+          onPress={() => { if (!confirm) return setConfirm(true); eraseHome().catch(() => {}).finally(() => { reset(); router.replace('/welcome'); }); }}>
+          <T style={{ flex: 1, color: C.nonveg }}>{confirm ? t('Tap again to erase everything') : t('Erase my data and start over')}</T>
+        </Pressable>
+      </View>
       {note ? <T v="sub">{note}</T> : null}
-      <Card>
-        <T style={{ fontFamily: F.semi }}>Family plan</T>
-        <T v="sub">Price not decided yet. Your cook&apos;s side is always free.</T>
-      </Card>
-      <Btn kind="link" title={confirm ? 'Tap again to erase everything' : 'Erase my data and start over'}
-        onPress={() => { if (!confirm) return setConfirm(true); eraseHome().catch(() => {}).finally(() => { reset(); router.replace('/welcome'); }); }} />
+      <T v="sub" style={{ textAlign: 'center' }}>{t('Family plan: price not decided yet. Your cook\'s side is always free.')}</T>
     </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.text, borderRadius: 18, padding: 16 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  section: { marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 12 },
+  group: { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
+  item: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  line: { borderTopWidth: 1, borderColor: C.border },
+});
