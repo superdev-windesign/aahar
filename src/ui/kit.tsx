@@ -9,7 +9,7 @@ import { C, F, LIFT, ON_DARK, R } from '../theme';
 
 const ICONS = {
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
-  swap: 'M4 8h13l-3-3M20 16H7l3 3', check: 'M5 13l4 4L19 7', speak: 'M4 10v4h4l5 4V6l-5 4zM17 9c1.5 1.7 1.5 4.3 0 6', play: 'M8 6l10 6-10 6z',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4', swap: 'M4 8h13l-3-3M20 16H7l3 3', check: 'M5 13l4 4L19 7', speak: 'M4 10v4h4l5 4V6l-5 4zM17 9c1.5 1.7 1.5 4.3 0 6', play: 'M8 6l10 6-10 6z',
   today: 'M4 11l8-7 8 7v9H4z', week: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', feed: 'M5 5h14v14H5zM8 10h8M8 14h5',
   ration: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0', home: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c0-4 3-6 7-6s7 2 7 6',
 };

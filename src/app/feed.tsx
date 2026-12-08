@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ING } from '../data/ingredients';
 import { RECIPES, type Recipe } from '../data/recipes';
 import { useDishName, useT } from '../lib/i18n';
 import { recipeNutrition } from '../lib/nutrition';
@@ -8,7 +9,7 @@ import { allowed, isNonVeg } from '../lib/planner';
 import { useStore } from '../lib/store';
 import { C, F, R } from '../theme';
 import { DishPhoto } from '../ui/Dish';
-import { Empty, Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
+import { Empty, Icon, Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
 
 const FILTERS: [string, string, (r: Recipe) => boolean][] = [
   ['For you', '✨', () => true], ['High protein', '💪', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', '⚡', (r) => r.time <= 20],
@@ -21,6 +22,7 @@ export default function Feed() {
   const prefs = useStore((s) => s.prefs);
   const plan = useStore((s) => s.week);
   const [filter, setFilter] = useState('For you');
+  const [q, setQ] = useState('');
   const [week] = useState(() => Math.floor(Date.now() / 6.048e8));
   const fits = (r: Recipe) => r.role !== 'staple' && r.role !== 'side' && [0, 1, 2, 3, 4, 5, 6].some((d) => allowed(r, prefs, d));
   const test = FILTERS.find(([l]) => l === filter)![2];
@@ -33,7 +35,26 @@ export default function Feed() {
   const add = (r: Recipe) => router.push({ pathname: '/week', params: { add: r.id } });
   const open = (r: Recipe) => router.push(`/recipe/${r.id}`);
   const [hero, ...rest] = picks;
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = (r: Recipe) => [r.name, r.hi, r.cuisine, ...r.items.map(([i]) => `${ING[i]?.name ?? ''} ${ING[i]?.hi ?? ''}`)].join(' ').toLowerCase();
+  const found = words.length ? RECIPES.filter((r) => fits(r) && words.every((w) => hay(r).includes(w))) : [];
   const stats = (r: Recipe) => { const n = recipeNutrition(r); return `${r.time} min · ${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g ${t('protein')}`; };
+
+  const row = (r: Recipe, i: number) => (
+        <Rise key={r.id} i={i}>
+          <View style={st.card}>
+            <Press onPress={() => open(r)} label={name(r)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <View style={{ width: 104 }}><DishPhoto recipe={r} height={104} radius={14} /></View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Row style={{ gap: 6 }}><Mark nonVeg={isNonVeg(r)} /><T v="label" style={{ textTransform: 'capitalize' }}>{r.cuisine}</T></Row>
+                <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 16, lineHeight: 21 }}>{name(r)}</T>
+                <T v="sub" style={{ fontSize: 12 }}>{stats(r)}</T>
+              </View>
+            </Press>
+            <View style={{ alignItems: 'flex-end' }}>{addBtn(r)}</View>
+          </View>
+        </Rise>
+  );
 
   const addBtn = (r: Recipe, light = false) => inWeek.has(r.id)
     ? <View style={[st.added, light && { backgroundColor: 'rgba(255,255,255,0.9)' }]}><T style={{ color: C.green, fontFamily: F.semi, fontSize: 12 }}>✓ {t('In your week')}</T></View>
@@ -43,6 +64,17 @@ export default function Feed() {
 
   return (
     <Screen tabs title={t('Discover')} kicker={t('New picks every week')}>
+      <View style={st.search}>
+        <Icon name="search" size={20} color={C.sub} />
+        <TextInput value={q} onChangeText={setQ} placeholder={t('Search dishes or ingredients')} placeholderTextColor="#8A978E"
+          accessibilityLabel={t('Search dishes or ingredients')} returnKeyType="search" maxFontSizeMultiplier={1.4} style={st.input} />
+        {q ? <Press onPress={() => setQ('')} label={t('Clear search')} style={st.clear}><T style={{ color: C.sub, fontSize: 18 }}>✕</T></Press> : null}
+      </View>
+      {words.length > 0 ? <>
+        <T v="sub">{found.length} {t(found.length === 1 ? 'dish found' : 'dishes found')}</T>
+        {found.length === 0 && <Empty emoji="🔍" title={`${t('No dish matches')} "${q.trim()}"`} hint={t('Try a dish name like poha, or an ingredient like paneer.')} action={t('Clear search')} onAction={() => setQ('')} />}
+        {found.map(row)}
+      </> : <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
         {FILTERS.map(([l, e]) => {
           const on = filter === l;
@@ -92,27 +124,17 @@ export default function Feed() {
       )}
 
       {rest.length > 0 && <T v="h2">{t('More to try')}</T>}
-      {rest.map((r, i) => (
-        <Rise key={r.id} i={i}>
-          <View style={st.card}>
-            <Press onPress={() => open(r)} label={name(r)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <View style={{ width: 104 }}><DishPhoto recipe={r} height={104} radius={14} /></View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Row style={{ gap: 6 }}><Mark nonVeg={isNonVeg(r)} /><T v="label" style={{ textTransform: 'capitalize' }}>{r.cuisine}</T></Row>
-                <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 16, lineHeight: 21 }}>{name(r)}</T>
-                <T v="sub" style={{ fontSize: 12 }}>{stats(r)}</T>
-              </View>
-            </Press>
-            <View style={{ alignItems: 'flex-end' }}>{addBtn(r)}</View>
-          </View>
-        </Rise>
-      ))}
+      {rest.map(row)}
+      </>}
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingLeft: 14, borderRadius: R.lg, backgroundColor: C.card, borderWidth: 1, borderColor: C.chipBorder },
+  input: { flex: 1, minHeight: 48, fontFamily: F.body, fontSize: 15, color: C.text },
+  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 21, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   chipOn: { backgroundColor: C.text, borderColor: C.text },
   hero: { borderRadius: R.xl, overflow: 'hidden', backgroundColor: C.text },
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150, backgroundColor: 'rgba(16,32,22,0.62)' },
