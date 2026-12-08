@@ -62,6 +62,10 @@ const HI: Record<string, string> = {
   'Grains and flour': 'अनाज और आटा', 'Dals and pulses': 'दालें', 'Oil and ghee': 'तेल और घी', 'Sweeteners and seeds': 'मीठा और बीज', 'Dairy and eggs': 'दूध, दही, अंडे', 'Vegetables and fruit': 'सब्ज़ी और फल', 'Meat and fish': 'मांस और मछली',
   'of': 'में से', 'already at home': 'पहले से घर में', 'Updates by itself from your menu': 'मेनू से अपने आप बदलती है', 'All': 'सब', 'This week': 'इस हफ़्ते', 'Monthly': 'महीने का', 'Got all': 'सब मिल गया',
   'Tap an item when you have it. It moves to At home.': 'चीज़ मिल जाए तो टैप करें। वह "घर में है" में चली जाएगी।',
+  'Buy list': 'खरीदने की सूची', 'Available at home': 'घर में उपलब्ध', 'items': 'चीज़ें', 'Used up': 'खत्म हुआ', 'Nothing left to buy here': 'यहाँ कुछ खरीदना बाकी नहीं',
+  'Tap an item once you have bought it. It moves to Available at home.': 'खरीदने के बाद चीज़ पर टैप करें। वह "घर में उपलब्ध" में चली जाएगी।',
+  'Nothing marked at home yet': 'अभी कुछ भी घर में नहीं माना गया', 'Tick items on the Buy list as you buy them, or if you already have them.': 'खरीदते समय या पहले से हो तो खरीदने की सूची में टिक करें।',
+  'Open Buy list': 'खरीदने की सूची खोलें', 'Tap an item when it runs out. It goes back on the Buy list.': 'चीज़ खत्म हो जाए तो टैप करें। वह फिर से खरीदने की सूची में आ जाएगी।',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };
