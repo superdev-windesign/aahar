@@ -63,3 +63,17 @@ function Plate({ recipe, size }: { recipe?: Recipe; size: number }) {
     </Svg>
   );
 }
+
+/** A full-width dish photo (cover). Without a photo, the drawn plate sits centred on a soft tint. */
+export function DishPhoto({ recipe, height, radius = 0 }: { recipe?: Recipe; height: number; radius?: number }) {
+  const photo = photoOf(recipe?.id);
+  return (
+    <View style={{ height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#E3F0E6', alignItems: 'center', justifyContent: 'center' }}>
+      <Plate recipe={recipe} size={Math.min(height * 0.8, 160)} />
+      {photo && (
+        <Image source={{ uri: photo.uri }} cachePolicy="disk" transition={200} contentFit="cover" accessibilityIgnoresInvertColors
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      )}
+    </View>
+  );
+}

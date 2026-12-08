@@ -66,6 +66,7 @@ const HI: Record<string, string> = {
   'Tap an item once you have bought it. It moves to Available at home.': 'खरीदने के बाद चीज़ पर टैप करें। वह "घर में उपलब्ध" में चली जाएगी।',
   'Nothing marked at home yet': 'अभी कुछ भी घर में नहीं माना गया', 'Tick items on the Buy list as you buy them, or if you already have them.': 'खरीदते समय या पहले से हो तो खरीदने की सूची में टिक करें।',
   'Open Buy list': 'खरीदने की सूची खोलें', 'Tap an item when it runs out. It goes back on the Buy list.': 'चीज़ खत्म हो जाए तो टैप करें। वह फिर से खरीदने की सूची में आ जाएगी।',
+  'Discover': 'नया खोजें', 'New picks every week': 'हर हफ़्ते नए व्यंजन', 'Add to week': 'हफ़्ते में जोड़ें', 'Quick, under 20 min': 'झटपट, 20 मिनट से कम',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };

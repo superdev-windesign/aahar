@@ -1,109 +1,127 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { RECIPES, type Recipe } from '../data/recipes';
 import { useDishName, useT } from '../lib/i18n';
 import { recipeNutrition } from '../lib/nutrition';
 import { allowed, isNonVeg } from '../lib/planner';
 import { useStore } from '../lib/store';
 import { C, F } from '../theme';
-import { Dish } from '../ui/Dish';
-import { Btn, Card, Chip, Mark, Row, Screen, T } from '../ui/kit';
+import { DishPhoto } from '../ui/Dish';
+import { Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
 
-const FILTERS: [string, (r: Recipe) => boolean][] = [
-  ['For you', () => true], ['High protein', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', (r) => r.time <= 20],
-  ['Millets', (r) => r.items.some(([i]) => i === 'bajra' || i === 'jowar')],
+const FILTERS: [string, string, (r: Recipe) => boolean][] = [
+  ['For you', '✨', () => true], ['High protein', '💪', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', '⚡', (r) => r.time <= 20],
+  ['Millets', '🌾', (r) => r.items.some(([i]) => i === 'bajra' || i === 'jowar')],
 ];
 
 export default function Feed() {
   const t = useT();
   const name = useDishName();
   const prefs = useStore((s) => s.prefs);
-  const week_ = useStore((s) => s.week);
+  const plan = useStore((s) => s.week);
   const [filter, setFilter] = useState('For you');
-  const test = FILTERS.find(([l]) => l === filter)![1];
-  const fit = RECIPES.filter((r) => r.role !== 'staple' && [0, 1, 2, 3, 4, 5, 6].some((d) => allowed(r, prefs, d)) && test(r));
-  // A different set of six each week, from the bundled recipes.
   const [week] = useState(() => Math.floor(Date.now() / 6.048e8));
-  const picks = fit.length <= 6 ? fit : Array.from({ length: 6 }, (_, i) => fit[(week * 6 + i) % fit.length]);
-
-  const inWeek = new Set(week_.flatMap((d) => Object.values(d).flat()));
+  const fits = (r: Recipe) => r.role !== 'staple' && r.role !== 'side' && [0, 1, 2, 3, 4, 5, 6].some((d) => allowed(r, prefs, d));
+  const test = FILTERS.find(([l]) => l === filter)![2];
+  const fit = RECIPES.filter((r) => fits(r) && test(r));
+  // A different set each week, from the bundled recipes.
+  const pick = (list: Recipe[], n: number, shift = 0) => (list.length <= n ? list : Array.from({ length: n }, (_, i) => list[(week * n + shift + i) % list.length]));
+  const picks = pick(fit, 7);
+  const quick = pick(RECIPES.filter((r) => fits(r) && r.time <= 20), 6, 3);
+  const inWeek = new Set(plan.flatMap((d) => Object.values(d).flat()));
   const add = (r: Recipe) => router.push({ pathname: '/week', params: { add: r.id } });
+  const open = (r: Recipe) => router.push(`/recipe/${r.id}`);
   const [hero, ...rest] = picks;
+  const stats = (r: Recipe) => { const n = recipeNutrition(r); return `${r.time} min · ${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g ${t('protein')}`; };
 
-  const Tag = ({ text, strong }: { text: string; strong?: boolean }) => (
-    <View style={[st.tag, strong && { backgroundColor: C.tint }]}><T style={[st.tagText, strong && { color: C.green }]}>{text}</T></View>
-  );
-  const tags = (r: Recipe) => {
-    const n = recipeNutrition(r);
-    return [`${r.time} min`, `${Math.round(n.kcal)} kcal`, `${Math.round(n.p)} g ${t('protein')}`];
-  };
+  const addBtn = (r: Recipe, light = false) => inWeek.has(r.id)
+    ? <View style={[st.added, light && { backgroundColor: 'rgba(255,255,255,0.9)' }]}><T style={{ color: C.green, fontFamily: F.semi, fontSize: 12 }}>✓ {t('In your week')}</T></View>
+    : <Press onPress={() => add(r)} label={`${t('Add to my week')}: ${name(r)}`} style={[st.add, light && st.addLight]}>
+        <T style={{ color: light ? C.text : '#FFFFFF', fontFamily: F.semi, fontSize: 13 }}>+ {t('Add to week')}</T>
+      </Press>;
 
   return (
-    <Screen tabs title={t('New this week')} kicker={t('Six picks, changing every week')}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20, paddingHorizontal: 20, flexGrow: 0 }}>
-        {FILTERS.map(([l]) => <Chip key={l} label={t(l)} on={filter === l} onPress={() => setFilter(l)} />)}
-        <View style={{ width: 24 }} />
+    <Screen tabs title={t('Discover')} kicker={t('New picks every week')}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+        {FILTERS.map(([l, e]) => {
+          const on = filter === l;
+          return (
+            <Press key={l} role="tab" state={{ selected: on }} onPress={() => setFilter(l)} style={[st.chip, on && st.chipOn]}>
+              <T style={{ fontSize: 15 }}>{e}</T>
+              <T style={{ fontFamily: F.semi, fontSize: 14, color: on ? '#FFFFFF' : C.text }}>{t(l)}</T>
+            </Press>
+          );
+        })}
       </ScrollView>
-      {picks.length === 0 && <T v="sub">{t('Nothing matches this filter with your food choices.')}</T>}
+
+      {!hero && <T v="sub">{t('Nothing matches this filter with your food choices.')}</T>}
 
       {hero && (
-        <Card label={name(hero)} onPress={() => router.push(`/recipe/${hero.id}`)} style={{ padding: 0, overflow: 'hidden', gap: 0 }}
-          below={<View style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
-            {inWeek.has(hero.id)
-              ? <T v="sub" style={{ color: C.green }}>✓ {t('Already in your week')}</T>
-              : <Btn title={t('Add to my week')} onPress={() => add(hero)} />}
-          </View>}>
-          <View style={st.heroArt}>
-            <Dish recipe={hero} size={150} />
-            <View style={st.pill}><T style={st.pillText}>{t('Pick of the week')}</T></View>
+        <Rise>
+          <View style={st.hero}>
+            <Press onPress={() => open(hero)} label={name(hero)}>
+              <DishPhoto recipe={hero} height={260} />
+              <View style={st.shade} />
+              <View style={st.heroText}>
+                <View style={st.badge}><T style={{ fontFamily: F.semi, fontSize: 11, color: C.green, letterSpacing: 0.5 }}>★ {t('Pick of the week').toUpperCase()}</T></View>
+                <T style={{ fontFamily: F.head, fontSize: 28, lineHeight: 34, color: '#FFFFFF' }}>{name(hero)}</T>
+                <T style={{ color: '#F1F3F1', fontSize: 13, lineHeight: 18, textTransform: 'capitalize' }}>{hero.cuisine} · {stats(hero)}</T>
+              </View>
+            </Press>
+            <View style={{ position: 'absolute', right: 14, top: 14 }}>{addBtn(hero, true)}</View>
           </View>
-          <View style={{ padding: 14, gap: 8 }}>
-            <Row style={{ gap: 6 }}>
-              <Mark nonVeg={isNonVeg(hero)} />
-              <T v="label" style={{ textTransform: 'capitalize' }}>{hero.cuisine}</T>
-            </Row>
-            <T style={{ fontFamily: F.head, fontSize: 22, lineHeight: 28 }}>{name(hero)}</T>
-            <Row style={{ gap: 6, flexWrap: 'wrap' }}>{tags(hero).map((x, i) => <Tag key={x} text={x} strong={i === 2} />)}</Row>
-          </View>
-        </Card>
+        </Rise>
+      )}
+
+      {filter === 'For you' && quick.length > 0 && (
+        <>
+          <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+            <T v="h2" style={{ marginTop: 0 }}>⚡ {t('Quick, under 20 min')}</T>
+          </Row>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
+            {quick.map((r) => (
+              <Press key={r.id} onPress={() => open(r)} label={name(r)} style={st.mini}>
+                <DishPhoto recipe={r} height={110} radius={14} />
+                <View style={st.timePill}><T style={{ fontFamily: F.semi, fontSize: 11, color: C.text }}>{r.time} min</T></View>
+                <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 14, lineHeight: 19, marginTop: 8 }}>{name(r)}</T>
+              </Press>
+            ))}
+          </ScrollView>
+        </>
       )}
 
       {rest.length > 0 && <T v="h2">{t('More to try')}</T>}
-      <View style={st.grid}>
-        {rest.map((r) => (
-          <View key={r.id} style={st.tile}>
-            <Pressable accessibilityRole="button" accessibilityLabel={name(r)} onPress={() => router.push(`/recipe/${r.id}`)}
-              style={({ pressed }) => [{ gap: 6 }, pressed && { opacity: 0.7 }]}>
-            <View style={st.tileArt}><Dish recipe={r} size={84} /></View>
-            <Row style={{ gap: 6, alignItems: 'flex-start' }}>
-              <View style={{ marginTop: 3 }}><Mark nonVeg={isNonVeg(r)} /></View>
-              <T numberOfLines={2} style={{ flex: 1, fontFamily: F.semi, fontSize: 14, lineHeight: 19 }}>{name(r)}</T>
-            </Row>
-            <T v="sub" style={{ fontSize: 12 }}>{tags(r).slice(0, 2).join(' · ')}</T>
-            </Pressable>
-            {inWeek.has(r.id) ? (
-              <T v="sub" style={{ color: C.green, fontSize: 12, minHeight: 36, textAlignVertical: 'center' }}>✓ {t('In your week')}</T>
-            ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${t('Add to my week')}: ${name(r)}`} onPress={() => add(r)} style={st.add}>
-                <T style={{ color: C.green, fontFamily: F.semi, fontSize: 13 }}>+ {t('Add')}</T>
-              </Pressable>
-            )}
+      {rest.map((r, i) => (
+        <Rise key={r.id} i={i}>
+          <View style={st.card}>
+            <Press onPress={() => open(r)} label={name(r)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <View style={{ width: 104 }}><DishPhoto recipe={r} height={104} radius={14} /></View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Row style={{ gap: 6 }}><Mark nonVeg={isNonVeg(r)} /><T v="label" style={{ textTransform: 'capitalize' }}>{r.cuisine}</T></Row>
+                <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 16, lineHeight: 21 }}>{name(r)}</T>
+                <T v="sub" style={{ fontSize: 12 }}>{stats(r)}</T>
+              </View>
+            </Press>
+            <View style={{ alignItems: 'flex-end' }}>{addBtn(r)}</View>
           </View>
-        ))}
-      </View>
+        </Rise>
+      ))}
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
-  heroArt: { height: 190, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },
-  pill: { position: 'absolute', top: 12, left: 12, backgroundColor: C.card, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3 },
-  pillText: { fontFamily: F.semi, fontSize: 12, lineHeight: 17, color: C.green },
-  tag: { backgroundColor: C.ground, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  tagText: { fontFamily: F.medium, fontSize: 12, lineHeight: 16, color: C.sub },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { width: '48%', flexGrow: 1, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 10, gap: 6 },
-  tileArt: { height: 100, borderRadius: 12, backgroundColor: C.ground, alignItems: 'center', justifyContent: 'center' },
-  add: { minHeight: 36, borderRadius: 10, borderWidth: 1, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  chipOn: { backgroundColor: C.text, borderColor: C.text },
+  hero: { borderRadius: 22, overflow: 'hidden', backgroundColor: C.text },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150, backgroundColor: 'rgba(16,32,22,0.62)' },
+  heroText: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 4 },
+  badge: { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginBottom: 4 },
+  add: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.green, justifyContent: 'center' },
+  addLight: { backgroundColor: '#FFFFFF' },
+  added: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.tint, justifyContent: 'center' },
+  mini: { width: 150 },
+  timePill: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
+  card: { backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 10, gap: 6 },
 });
