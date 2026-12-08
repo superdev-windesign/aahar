@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { logEvent, refreshHome } from '../lib/sync';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { ING } from '../data/ingredients';
 import { OCCASIONS } from '../data/occasions';
 import { BY_ID } from '../data/recipes';
@@ -13,12 +13,12 @@ import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
-import { Btn, Card, Icon, IconBtn, Mark, Row, Screen, T } from '../ui/kit';
+import { Btn, Card, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, T } from '../ui/kit';
 
 export default function Today() {
   const t = useT();
   const name = useDishName();
-  const { week, cook, cookCardHidden, cookSeen, finished, faiths, lang, set, generate } = useStore();
+  const { week, cook, cookCardHidden, cookSeen, finished, faiths, lang, set, generate, done } = useStore();
   const d = todayIndex();
   const day = week[d];
   const date = iso(new Date());
@@ -36,6 +36,9 @@ export default function Today() {
   }
   const total = dishesNutrition(SLOTS.flatMap((s) => day[s]));
   const next = nextSlot();
+  const filled = SLOTS.filter((sl) => day[sl].length);
+  const cooked = filled.filter((sl) => done[`${date}:${sl}`]).length;
+  const toggleDone = (sl: string) => set({ done: { ...done, [`${date}:${sl}`]: !done[`${date}:${sl}`] } });
 
   return (
     <Screen tabs title={title} kicker={longDate(new Date(), lang === 'hi')}>
@@ -45,23 +48,50 @@ export default function Today() {
           <T v="sub" style={{ color: C.text }}>See the suggested menu</T>
         </Card>
       )}
-      {SLOTS.map((slot) => {
+      <Rise>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Ring value={filled.length ? cooked / filled.length : 0} size={68}>
+            <T style={{ fontFamily: F.semi, fontSize: 18 }}>{cooked}/{filled.length}</T>
+          </Ring>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T style={{ fontFamily: F.semi }}>{cooked === filled.length && filled.length ? t('All meals done today') : `${t('Up next')}: ${t(SLOT_EN[next])}`}</T>
+            <T v="sub">{t('Tick a meal once it is cooked.')}</T>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden', marginTop: 4 }}>
+              <View style={{ height: 6, width: `${Math.min(100, (total.kcal / 2000) * 100)}%`, backgroundColor: C.turmeric }} />
+            </View>
+            <T v="sub" style={{ fontSize: 12 }}>{Math.round(total.kcal)} kcal {t('planned per adult')}</T>
+          </View>
+        </Card>
+      </Rise>
+      {SLOTS.map((slot, si) => {
         const meal = day[slot];
         const main = BY_ID[meal[0]];
         const n = dishesNutrition(meal);
         const isNext = slot === next;
+        const isDone = !!done[`${date}:${slot}`];
         const swap = () => router.push({ pathname: '/swap', params: { day: d, slot } });
         return (
-          <Card key={slot} label={main ? name(main) : t('Add a dish')} onPress={main ? () => router.push(`/recipe/${main.id}`) : swap}
-            style={isNext ? { borderColor: C.green, borderWidth: 2 } : undefined}
-            side={<IconBtn name={main ? 'swap' : 'plus'} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} color={C.green} onPress={swap} />}>
+          <Rise key={slot} i={si + 1}>
+          <Card label={main ? name(main) : t('Add a dish')} onPress={main ? () => router.push(`/recipe/${main.id}`) : swap}
+            style={[isNext && !isDone ? { borderColor: C.green, borderWidth: 2 } : undefined, isDone && { opacity: 0.75 }]}
+            side={
+              <View style={{ alignItems: 'center' }}>
+                {main && (
+                  <Press role="checkbox" state={{ checked: isDone }} label={`${t(SLOT_EN[slot])} ${t('cooked')}`} onPress={() => toggleDone(slot)}
+                    style={[st.check, isDone && st.checkOn]}>
+                    <Icon name="check" size={20} color={isDone ? '#FFFFFF' : C.chipBorder} />
+                  </Press>
+                )}
+                <IconBtn name={main ? 'swap' : 'plus'} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} color={C.green} onPress={swap} />
+              </View>
+            }>
             <Row style={{ alignItems: 'flex-start' }}>
               <Dish recipe={main} size={isNext ? 72 : 60} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Row style={{ gap: 6 }}>
                   {main && <Mark nonVeg={mealNonVeg(meal)} />}
                   <T v="label" numberOfLines={1}>{t(SLOT_EN[slot])} · {SLOT_TIME[slot]}</T>
-                  {isNext && <View style={{ backgroundColor: C.green, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1 }}>
+                  {isDone ? <T style={{ color: C.green, fontSize: 12, fontFamily: F.semi }}>✓ {t('cooked')}</T> : isNext && <View style={{ backgroundColor: C.green, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1 }}>
                     <T style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 16, fontFamily: F.semi }}>{t('Up next')}</T>
                   </View>}
                 </Row>
@@ -79,6 +109,7 @@ export default function Today() {
               </View>
             </Row>
           </Card>
+          </Rise>
         );
       })}
       <Card onPress={() => router.push('/pantry')} style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
@@ -130,3 +161,8 @@ export default function Today() {
     </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  check: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  checkOn: { backgroundColor: C.green, borderColor: C.green },
+});

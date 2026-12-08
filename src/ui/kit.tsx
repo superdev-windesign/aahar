@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useT } from '../lib/i18n';
@@ -37,13 +37,59 @@ export function Mark({ nonVeg }: { nonVeg: boolean }) {
   );
 }
 
+const native = Platform.OS !== 'web';
+
+/** Pressable that sinks slightly under the finger. */
+export function Press({ children, onPress, style, disabled, label, role = 'button', state }: {
+  children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; disabled?: boolean; label?: string;
+  role?: 'button' | 'checkbox' | 'tab' | 'link'; state?: { checked?: boolean; selected?: boolean };
+}) {
+  const [scale] = useState(() => new Animated.Value(1));
+  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: native, speed: 40, bounciness: 6 }).start();
+  return (
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress}
+      onPressIn={() => to(0.97)} onPressOut={() => to(1)}>
+      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
+/** Fades and lifts its content in when it first appears; `i` staggers a list. */
+export function Rise({ children, i = 0, style }: { children: ReactNode; i?: number; style?: StyleProp<ViewStyle> }) {
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 320, delay: Math.min(i, 8) * 50, useNativeDriver: native }).start();
+  }, [v, i]);
+  return (
+    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** A progress ring, 0 to 1. */
+export function Ring({ value, size = 64, stroke = 7, color = C.green, track = C.border, children }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const len = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
+          strokeDasharray={`${len} ${len}`} strokeDashoffset={len * (1 - Math.max(0, Math.min(1, value)))} />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
 /** `side` and `below` sit outside the pressable area, so buttons are never nested inside a button. */
 export function Card({ children, onPress, style, label, side, below }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; label?: string; side?: ReactNode; below?: ReactNode }) {
   if (onPress && (side || below)) {
     return (
       <View style={[styles.card, style]}>
         <View style={styles.row}>
-          <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.7 }]}>{children}</Pressable>
+          <View style={{ flex: 1 }}><Press label={label} onPress={onPress} style={{ gap: 6 }}>{children}</Press></View>
           {side}
         </View>
         {below}
@@ -52,18 +98,16 @@ export function Card({ children, onPress, style, label, side, below }: { childre
   }
   if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.7 }]}>
-      {children}
-    </Pressable>
+    <Press label={label} onPress={onPress} style={[styles.card, style]}>{children}</Press>
   );
 }
 
 export function Btn({ title, onPress, kind = 'primary', disabled }: { title: string; onPress: () => void; kind?: 'primary' | 'outline' | 'link'; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.btn, kind === 'primary' && { backgroundColor: pressed ? C.greenDark : C.green }, kind === 'outline' && styles.outline, kind === 'link' && { height: 44 }, disabled && { opacity: 0.4 }]}>
+    <Press disabled={disabled} onPress={onPress}
+      style={[styles.btn, kind === 'primary' && { backgroundColor: C.green }, kind === 'outline' && styles.outline, kind === 'link' && { height: 44 }, disabled && { opacity: 0.4 }]}>
       <Text style={[styles.btnText, kind !== 'primary' && { color: C.green }]}>{title}</Text>
-    </Pressable>
+    </Press>
   );
 }
 

@@ -50,6 +50,9 @@ const HI: Record<string, string> = {
   'Sign in with Google to get your plan back on a new phone.': 'नए फ़ोन पर प्लान वापस पाने के लिए Google से साइन इन करें।',
   'Tap again to erase everything': 'सब मिटाने के लिए फिर से दबाएँ', 'Erase my data and start over': 'मेरा डेटा मिटाएँ और फिर से शुरू करें',
   "Family plan: price not decided yet. Your cook's side is always free.": 'फ़ैमिली प्लान: कीमत अभी तय नहीं। कुक के लिए हमेशा मुफ़्त।',
+  'All meals done today': 'आज का सारा खाना बन गया', 'Tick a meal once it is cooked.': 'खाना बनने पर उस पर टिक करें।', 'planned per adult': 'प्रति वयस्क तय', 'cooked': 'बन गया',
+  'ready': 'तैयार', 'Step': 'चरण', 'Tap a step when it is done.': 'चरण पूरा होने पर उस पर टैप करें।', 'All steps done. Enjoy your meal!': 'सब चरण पूरे। खाने का आनंद लें!',
+  'Basic method. Full tested recipes are still to be written.': 'सामान्य तरीका। पूरी जाँची हुई रेसिपी अभी लिखी जानी है।',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };

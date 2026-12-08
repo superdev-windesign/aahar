@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ING } from '../../data/ingredients';
 import { BY_ID, METHODS } from '../../data/recipes';
 import { whatsapp } from '../../lib/actions';
@@ -9,10 +9,10 @@ import { recipeNutrition } from '../../lib/nutrition';
 import { isNonVeg } from '../../lib/planner';
 import { formatQty, portions } from '../../lib/ration';
 import { useStore } from '../../lib/store';
-import { F } from '../../theme';
+import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
 import { photoOf } from '../../data/photos';
-import { Btn, Card, IconBtn, Mark, Row, Screen, T } from '../../ui/kit';
+import { Btn, Card, Icon, IconBtn, Mark, Press, Row, Screen, T } from '../../ui/kit';
 
 export default function RecipeScreen() {
   const t = useT();
@@ -20,6 +20,9 @@ export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { prefs, links, cook, lang } = useStore();
   const [servings, setServings] = useState(() => Math.max(1, Math.round(portions(prefs))));
+  // Cooking helpers, for this visit only: what is gathered, and which steps are done.
+  const [got, setGot] = useState<string[]>([]);
+  const [stepsDone, setStepsDone] = useState(0);
   const r = BY_ID[id];
   if (!r) return <Screen back title="Recipe not found"><T> </T></Screen>;
   const n = recipeNutrition(r);
@@ -55,31 +58,72 @@ export default function RecipeScreen() {
             ))}
           </Row>
           <T v="sub">Per serving, approximate.</T>
-          <Row>
-            <T v="h2" style={{ flex: 1 }}>{t('Ingredients')}</T>
-            <IconBtn name="minus" label="Fewer servings" onPress={() => setServings(Math.max(1, servings - 1))} />
-            <T>{servings} {t('Servings')}</T>
-            <IconBtn name="plus" label="More servings" onPress={() => setServings(Math.min(20, servings + 1))} />
+          <Row style={{ marginTop: 6 }}>
+            <View style={{ flex: 1 }}>
+              <T v="h2" style={{ marginTop: 0 }}>{t('Ingredients')}</T>
+              <T v="sub">{got.length}/{r.items.length} {t('ready')}</T>
+            </View>
+            <View style={st.stepper}>
+              <IconBtn name="minus" label="Fewer servings" onPress={() => setServings(Math.max(1, servings - 1))} />
+              <T style={{ fontFamily: F.semi, minWidth: 64, textAlign: 'center' }}>{servings} {t('Servings')}</T>
+              <IconBtn name="plus" label="More servings" onPress={() => setServings(Math.min(20, servings + 1))} />
+            </View>
           </Row>
-          <Card>
-            {r.items.map(([i, q]) => (
-              <Row key={i} style={{ justifyContent: 'space-between' }}>
-                <T>{lang === 'hi' ? ING[i].hi : ING[i].name}</T>
-                <T v="label">{formatQty(i, q * servings)}</T>
-              </Row>
-            ))}
+          <Card style={{ paddingVertical: 4, gap: 0 }}>
+            {r.items.map(([i, q], n) => {
+              const on = got.includes(i);
+              return (
+                <Press key={i} role="checkbox" state={{ checked: on }} onPress={() => setGot(on ? got.filter((x) => x !== i) : [...got, i])}
+                  style={[st.row, n > 0 && st.line]}>
+                  <View style={[st.box, on && st.boxOn]}>{on && <Icon name="check" size={14} color="#FFFFFF" />}</View>
+                  <T style={[{ flex: 1 }, on && { color: C.sub, textDecorationLine: 'line-through' }]}>{lang === 'hi' ? ING[i].hi : ING[i].name}</T>
+                  <T style={{ fontFamily: F.semi, color: on ? C.sub : C.text }}>{formatQty(i, q * servings)}</T>
+                </Press>
+              );
+            })}
           </Card>
         </>
       ) : <T v="sub">Nutrition is not worked out for your own dishes yet.</T>}
       <Btn kind="outline" title={t('Watch the video')} onPress={() => Linking.openURL(video)} />
-      {METHODS[r.method] && (
-        <>
-          <T v="h2">{t('Steps')}</T>
-          {METHODS[r.method].map((s, i) => <T key={s}>{i + 1}. {s}</T>)}
-          <T v="sub">Basic method. Full tested recipes are still to be written.</T>
-        </>
-      )}
+      {METHODS[r.method] && (() => {
+        const steps = METHODS[r.method];
+        return (
+          <>
+            <Row style={{ marginTop: 6 }}>
+              <T v="h2" style={{ flex: 1, marginTop: 0 }}>{t('Steps')}</T>
+              <T v="sub">{Math.min(stepsDone, steps.length)}/{steps.length}</T>
+            </Row>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden' }}>
+              <View style={{ height: 6, width: `${(Math.min(stepsDone, steps.length) / steps.length) * 100}%`, backgroundColor: C.green }} />
+            </View>
+            {steps.map((text, i) => {
+              const isDone = i < stepsDone, now = i === stepsDone;
+              return (
+                <Press key={text} label={`${t('Step')} ${i + 1}`} onPress={() => setStepsDone(isDone ? i : i + 1)}
+                  style={[st.step, now && st.stepNow, isDone && { opacity: 0.6 }]}>
+                  <View style={[st.num, (isDone || now) && { backgroundColor: C.green, borderColor: C.green }]}>
+                    {isDone ? <Icon name="check" size={16} color="#FFFFFF" /> : <T style={{ fontFamily: F.semi, fontSize: 13, color: now ? '#FFFFFF' : C.sub }}>{i + 1}</T>}
+                  </View>
+                  <T style={[{ flex: 1 }, now && { fontFamily: F.medium }]}>{text}</T>
+                </Press>
+              );
+            })}
+            <T v="sub">{stepsDone >= steps.length ? t('All steps done. Enjoy your meal!') : t('Tap a step when it is done.')} {t('Basic method. Full tested recipes are still to be written.')}</T>
+          </>
+        );
+      })()}
       <Btn kind="link" title={t('Add to my week')} onPress={() => router.push({ pathname: '/week', params: { add: r.id } })} />
     </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border },
+  row: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  line: { borderTopWidth: 1, borderColor: C.border },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: C.green, borderColor: C.green },
+  step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 12 },
+  stepNow: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },
+  num: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
+});
