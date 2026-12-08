@@ -46,10 +46,13 @@ export function Press({ children, onPress, style, disabled, label, role = 'butto
 }) {
   const [scale] = useState(() => new Animated.Value(1));
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: native, speed: 40, bounciness: 6 }).start();
+  // Sizing in the parent's layout (flex, width, margins) belongs on the outer touch area, or rows of these squash together.
+  const { flex, flexGrow, flexShrink, flexBasis, width, minWidth, maxWidth, alignSelf, margin, marginTop, marginBottom, marginLeft, marginRight, marginHorizontal, marginVertical, ...inner } = StyleSheet.flatten(style) ?? {};
+  const outer = { flex, flexGrow, flexShrink, flexBasis, width, minWidth, maxWidth, alignSelf, margin, marginTop, marginBottom, marginLeft, marginRight, marginHorizontal, marginVertical };
   return (
     <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress}
-      onPressIn={() => to(0.97)} onPressOut={() => to(1)}>
-      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+      onPressIn={() => to(0.97)} onPressOut={() => to(1)} style={outer}>
+      <Animated.View style={[inner, { flexGrow: 1, transform: [{ scale }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }
