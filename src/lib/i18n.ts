@@ -55,6 +55,11 @@ const HI: Record<string, string> = {
   'Basic method. Full tested recipes are still to be written.': 'सामान्य तरीका। पूरी जाँची हुई रेसिपी अभी लिखी जानी है।',
   'kcal a day': 'kcal रोज़', 'g protein a day': 'ग्राम प्रोटीन रोज़', 'different dishes': 'अलग व्यंजन', 'non-veg days': 'नॉन-वेज दिन', 'Day by day': 'दिन-ब-दिन', 'Whole week': 'पूरा हफ़्ता', 'fibre': 'फ़ाइबर', 'sides': 'साथ में',
   'All at home': 'सब घर में है', 'For': 'इसके लिए:',
+  'Shopping list': 'खरीदारी की सूची', 'Send list on WhatsApp': 'WhatsApp पर सूची भेजें', 'Made from your menu. It changes by itself when you change a dish.': 'आपके मेनू से बनी। डिश बदलने पर अपने आप बदल जाती है।',
+  'No menu yet': 'अभी मेनू नहीं है', 'Make your week first, and the list will fill in.': 'पहले हफ़्ता बनाएँ, सूची अपने आप भर जाएगी।', 'Open Week': 'हफ़्ता खोलें',
+  'You have everything for this week': 'इस हफ़्ते का सब सामान घर में है', 'To buy': 'खरीदना है', 'Tap when you have it': 'मिल जाए तो टैप करें', 'Finished at home': 'घर में खत्म',
+  'At home': 'घर में है', 'Hide': 'छिपाएँ', 'Show': 'दिखाएँ', 'Cook says finished': 'कुक: खत्म', 'monthly': 'महीने का',
+  'Grains and flour': 'अनाज और आटा', 'Dals and pulses': 'दालें', 'Oil and ghee': 'तेल और घी', 'Sweeteners and seeds': 'मीठा और बीज', 'Dairy and eggs': 'दूध, दही, अंडे', 'Vegetables and fruit': 'सब्ज़ी और फल', 'Meat and fish': 'मांस और मछली',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };
