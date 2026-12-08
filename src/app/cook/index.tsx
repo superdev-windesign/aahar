@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { BY_ID } from '../../data/recipes';
-import { SLOT_EN, SLOT_HI, SLOT_TIME } from '../../lib/actions';
+import { nextSlot, SLOT_EN, SLOT_HI, SLOT_TIME } from '../../lib/actions';
 import { useCookData } from '../../lib/cook';
 import { longDate } from '../../lib/dates';
 import { SLOTS } from '../../lib/planner';
 import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Chip, Row, Screen, T } from '../../ui/kit';
+import { Btn, Card, Chip, Icon, Ring, Rise, Row, Screen, T } from '../../ui/kit';
 import { clock, REMIND_TIMES, setCookReminder } from '../../lib/remind';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -42,39 +42,69 @@ export default function CookHomes() {
       footer={signedIn
         ? <Btn kind="link" title={hi ? 'एक और घर जोड़ें' : 'Add another home'} onPress={() => router.push('/cook/join')} />
         : <Btn kind="link" title={hi ? 'परिवार वाले हिस्से पर जाएं' : 'Go to the family side'} onPress={() => router.dismissTo('/')} />}>
-      <T v="h1" style={{ fontFamily: hi ? F.hiBold : F.head, lineHeight: 38 }}>{hi ? 'नमस्ते' : 'Hello'}{name ? `, ${name}` : ''}</T>
-      {signedIn && !loading && !error && (
-        <T v="sub" style={{ fontFamily: F.hi }}>{hi ? `आज ${homes.length} घरों में खाना बनाना है` : `${homes.length} homes to cook in today`}</T>
-      )}
+      {(() => {
+        const all = homes.flatMap((h) => SLOTS.filter((sl) => h.menu?.[sl].length).map((sl) => !!h.done[sl]));
+        const doneN = all.filter(Boolean).length;
+        const nx = nextSlot();
+        return (
+          <View style={st.hero}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते' : 'Hello'}{name ? `, ${name}` : ''} 👋</T>
+              <T style={{ fontFamily: F.hi, color: '#C9DDCB', fontSize: 14, lineHeight: 20 }}>
+                {homes.length > 1 ? (hi ? `आज ${homes.length} घरों में खाना` : `${homes.length} homes today`) : (hi ? 'आज का खाना तैयार है' : "Today's menu is ready")}
+              </T>
+              <View style={st.nextPill}><T style={{ fontFamily: F.hi, color: C.turmericText, fontSize: 13, lineHeight: 20 }}>⏰ {hi ? 'अगला' : 'Next'}: {hi ? SLOT_HI[nx] : SLOT_EN[nx]} · {SLOT_TIME[nx]}</T></View>
+            </View>
+            <Ring value={all.length ? doneN / all.length : 0} size={78} stroke={8} color={C.turmeric} track="#33503D">
+              <T style={{ fontFamily: F.head, fontSize: 18, lineHeight: 22, color: '#FFFFFF' }}>{doneN}/{all.length}</T>
+              <T style={{ fontSize: 10, lineHeight: 12, color: '#C9DDCB', fontFamily: F.hi }}>{hi ? 'बना' : 'done'}</T>
+            </Ring>
+          </View>
+        );
+      })()}
       {loading && <T v="sub">{hi ? 'लोड हो रहा है…' : 'Loading…'}</T>}
       {error ? <><T v="sub" style={{ color: C.nonveg }}>{error}</T><Btn kind="outline" title={hi ? 'फिर कोशिश करें' : 'Try again'} onPress={refresh} /></> : null}
-      {homes.map((h) => {
+      {homes.map((h, hi_) => {
         const slots = SLOTS.filter((s) => h.menu?.[s].length);
         const allDone = slots.length > 0 && slots.every((s) => h.done[s]);
+        const open = () => router.push({ pathname: '/cook/day', params: { homeId: h.homeId } });
         return (
-          <Card key={h.homeId} label={h.name} onPress={() => router.push({ pathname: '/cook/day', params: { homeId: h.homeId } })}
-            style={allDone ? { backgroundColor: C.tint } : undefined}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T style={{ fontFamily: F.hiBold, fontSize: 19, lineHeight: 28 }}>{h.name}</T>
-              <T v="label" style={{ fontFamily: F.hi }}>{allDone ? (hi ? 'हो गया' : 'Done') : (hi ? 'बाकी' : 'Pending')}</T>
-            </Row>
-            {!slots.length && <T v="sub" style={{ fontFamily: F.hi }}>{hi ? 'आज का मेनू नहीं है' : 'No menu for today'}</T>}
-            {slots.map((s) => (
-              <Row key={s}>
-                <Dish recipe={BY_ID[h.menu![s][0]]} size={44} />
+          <Rise key={h.homeId} i={hi_}>
+            <Card label={h.name} onPress={open} style={[{ padding: 0, overflow: 'hidden', gap: 0 }, allDone && { borderColor: C.green }]}>
+              <Row style={[st.homeHead, allDone && { backgroundColor: C.tint }]}>
+                <View style={st.avatar}><T style={{ fontSize: 18 }}>🏠</T></View>
                 <View style={{ flex: 1 }}>
-                  <T v="label" style={{ fontFamily: F.hi }}>{hi ? SLOT_HI[s] : SLOT_EN[s]} · {SLOT_TIME[s]}{h.done[s] ? ` · ${hi ? 'हो गया' : 'done'}` : ''}</T>
-                  <T style={{ fontFamily: F.hi, lineHeight: 24 }}>{h.menu![s].map(dish).join(', ')}</T>
+                  <T style={{ fontFamily: F.hiBold, fontSize: 19, lineHeight: 26 }}>{h.name}</T>
+                  <T v="sub" style={{ fontFamily: F.hi }}>{hi ? `${Math.round(h.people)} लोग` : `${Math.round(h.people)} people`}</T>
+                </View>
+                <View style={[st.status, { backgroundColor: allDone ? C.green : C.turmericTint }]}>
+                  <T style={{ fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: allDone ? '#FFFFFF' : C.turmericText }}>{allDone ? (hi ? 'सब बन गया ✓' : 'All done ✓') : (hi ? 'बाकी है' : 'To cook')}</T>
                 </View>
               </Row>
-            ))}
-          </Card>
+              {!slots.length && <T v="sub" style={{ fontFamily: F.hi, padding: 14 }}>{hi ? 'आज का मेनू नहीं है' : 'No menu for today'}</T>}
+              {slots.map((s, k) => (
+                <Row key={s} style={[st.meal, k > 0 && st.line]}>
+                  <Dish recipe={BY_ID[h.menu![s][0]]} size={52} />
+                  <View style={{ flex: 1 }}>
+                    <T v="label" style={{ fontFamily: F.hi }}>{hi ? SLOT_HI[s] : SLOT_EN[s]} · {SLOT_TIME[s]}</T>
+                    <T numberOfLines={2} style={[{ fontFamily: F.hi, fontSize: 16, lineHeight: 24 }, h.done[s] && { color: C.sub }]}>{h.menu![s].map(dish).join(', ')}</T>
+                  </View>
+                  <View style={[st.tick, h.done[s] && st.tickOn]}>{h.done[s] && <Icon name="check" size={16} color="#FFFFFF" />}</View>
+                </Row>
+              ))}
+              <Row style={st.open}>
+                <T style={{ flex: 1, fontFamily: hi ? F.hiBold : F.semi, color: C.green }}>{hi ? 'मेनू और तरीका देखें' : 'See menu and recipes'}</T>
+                <Icon name="next" color={C.green} />
+              </Row>
+            </Card>
+          </Rise>
         );
       })}
       {signedIn && (
         <>
           <Card>
-            <T v="label" style={{ fontFamily: F.hi }}>{hi ? 'रोज़ सुबह याद दिलाएँ' : 'Remind me every morning'}</T>
+            <Row style={{ gap: 8 }}><T style={{ fontSize: 18 }}>🔔</T><T style={{ fontFamily: hi ? F.hiBold : F.semi }}>{hi ? 'रोज़ सुबह याद दिलाएँ' : 'Remind me every morning'}</T></Row>
+            <T v="sub" style={{ fontFamily: F.hi }}>{hi ? 'इस समय फ़ोन पर आज का मेनू आएगा।' : "Today's menu comes to your phone at this time."}</T>
             <Row style={{ flexWrap: 'wrap' }}>
               {REMIND_TIMES.map((m) => <Chip key={m} label={clock(m)} on={remind === m} onPress={() => pickRemind(m)} />)}
             </Row>
@@ -90,3 +120,16 @@ export default function CookHomes() {
     </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.text, borderRadius: 22, padding: 18 },
+  nextPill: { alignSelf: 'flex-start', backgroundColor: C.turmericTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4 },
+  homeHead: { gap: 12, padding: 14, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.border },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },
+  status: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
+  meal: { gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  line: { borderTopWidth: 1, borderColor: C.border },
+  tick: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
+  tickOn: { backgroundColor: C.green, borderColor: C.green },
+  open: { paddingHorizontal: 14, paddingVertical: 12, backgroundColor: C.ground, borderTopWidth: 1, borderColor: C.border },
+});
