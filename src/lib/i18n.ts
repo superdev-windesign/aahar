@@ -38,6 +38,8 @@ const HI: Record<string, string> = {
   'A breakfast dish stays at breakfast.': 'नाश्ते की डिश नाश्ते में ही रहेगी।', 'Only breakfast dishes go at breakfast.': 'नाश्ते में सिर्फ़ नाश्ते की डिश जाती है।',
   'That day does not allow this dish in your food choices.': 'आपकी पसंद के हिसाब से उस दिन यह डिश नहीं बनती।',
   'Up next': 'अगला', 'Dishes from what you have in the kitchen': 'रसोई में जो है, उससे बनने वाले व्यंजन', 'g protein': 'ग्राम प्रोटीन', 'g fibre': 'ग्राम फ़ाइबर',
+  'to buy': 'खरीदना है', 'at home': 'घर में', 'Everything is at home': 'सब कुछ घर में है', 'Show ticked': 'टिक वाले दिखाएँ', 'Hide ticked': 'टिक वाले छिपाएँ',
+  'Cook says these are finished': 'कुक के अनुसार ये खत्म हैं', 'Tap one when you have bought it.': 'खरीदने के बाद उस पर टैप करें।', 'finished': 'खत्म',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };

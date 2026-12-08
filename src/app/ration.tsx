@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { ING } from '../data/ingredients';
 import { whatsapp } from '../lib/actions';
 import { MONTHS } from '../lib/dates';
@@ -9,7 +9,7 @@ import { AISLE_LABEL, ration, type RationItem } from '../lib/ration';
 import { useStore } from '../lib/store';
 import { clearFinished } from '../lib/sync';
 import { C, F } from '../theme';
-import { Btn, Card, Chip, Icon, Screen, T, Wrap } from '../ui/kit';
+import { Btn, Card, Chip, Icon, Row, Screen, T, Wrap } from '../ui/kit';
 
 export default function Ration() {
   const t = useT();
@@ -26,40 +26,103 @@ export default function Ration() {
     toggle('have', id);
   };
 
+  const toBuy = items.filter((i) => !ticked(i)).length;
+  const done = items.length - toBuy;
+  const [hideHave, setHideHave] = useState(false);
+
   return (
     <Screen tabs title={`${t('Ration')}: ${view === 'month' ? MONTHS[new Date().getMonth()] : t('Week')}`}
       kicker={`From your plan · ${prefs.adults} adults, ${prefs.kids} children${prefs.seniors ? `, ${prefs.seniors} seniors` : ''}`}
-      footer={<Btn title={t('Share list on WhatsApp')} disabled={!items.length} onPress={share} />}>
-      <Wrap>
-        <Chip label={t('Whole month')} on={view === 'month'} onPress={() => setView('month')} />
-        <Chip label={t('Fresh this week')} on={view === 'week'} onPress={() => setView('week')} />
-      </Wrap>
-      {finished.length > 0 && (
-        <Card style={{ backgroundColor: C.turmericTint }}>
-          <T style={{ color: C.turmericText }}>Cook says finished: {finished.map(label).join(', ')}. Tick an item once you have it.</T>
-          {finished.map((id) => <Chip key={id} label={`Got ${label(id)}`} on={false} onPress={() => press(id)} />)}
+      footer={<Btn title={toBuy ? `${t('Share list on WhatsApp')} (${toBuy})` : t('Share list on WhatsApp')} disabled={!toBuy} onPress={share} />}>
+      <View style={s.segment}>
+        {(['month', 'week'] as const).map((v) => (
+          <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: view === v }} onPress={() => setView(v)}
+            style={[s.segBtn, view === v && s.segOn]}>
+            <T style={{ fontFamily: F.semi, fontSize: 14, color: view === v ? C.text : C.sub }}>{t(v === 'month' ? 'Whole month' : 'Fresh this week')}</T>
+          </Pressable>
+        ))}
+      </View>
+
+      {items.length > 0 && (
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T style={{ fontFamily: F.semi }}>{toBuy ? `${toBuy} ${t('to buy')}` : t('Everything is at home')}</T>
+            <T v="sub">{done}/{items.length} {t('at home')}</T>
+          </Row>
+          <View style={s.bar}><View style={[s.barFill, { width: `${(done / items.length) * 100}%` }]} /></View>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T v="sub" style={{ flex: 1 }}>{t('Tick what you already have at home.')}</T>
+            {done > 0 && <Pressable accessibilityRole="button" onPress={() => setHideHave(!hideHave)} style={{ minHeight: 36, justifyContent: 'center' }}>
+              <T style={{ color: C.green, fontFamily: F.semi, fontSize: 13 }}>{t(hideHave ? 'Show ticked' : 'Hide ticked')}</T>
+            </Pressable>}
+          </Row>
         </Card>
       )}
+
+      {finished.length > 0 && (
+        <Card style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
+          <T style={{ color: C.turmericText, fontFamily: F.semi }}>{t('Cook says these are finished')}</T>
+          <T v="sub" style={{ color: C.turmericText }}>{t('Tap one when you have bought it.')}</T>
+          <Wrap>{finished.map((id) => <Chip key={id} label={`✓ ${label(id)}`} on={false} onPress={() => press(id)} />)}</Wrap>
+        </Card>
+      )}
+
+      {done > 0 && (
+        <Card onPress={() => router.push('/pantry')} style={{ backgroundColor: C.tint, borderColor: C.green }}>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontFamily: F.semi }}>{t('What can I cook from home?')}</T>
+              <T v="sub">{t('Dishes from what you have in the kitchen')}</T>
+            </View>
+            <Icon name="next" color={C.green} />
+          </Row>
+        </Card>
+      )}
+
       {!items.length && <T v="sub">Add dishes to your week to see the list.</T>}
-      {aisles.map((aisle) => (
-        <View key={aisle} style={{ gap: 6 }}>
-          <T v="h2">{AISLE_LABEL[aisle]}</T>
-          <Card>
-            {items.filter((i) => i.aisle === aisle).map((i) => (
-              <Pressable key={i.id} accessibilityRole="checkbox" accessibilityState={{ checked: ticked(i) }} onPress={() => press(i.id)}
-                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: ticked(i) ? C.green : C.chipBorder, alignItems: 'center', justifyContent: 'center' }}>
-                  {ticked(i) && <Icon name="check" size={18} color={C.green} />}
-                </View>
-                <T style={{ flex: 1, color: ticked(i) ? C.sub : C.text }}>{label(i.id)}{finished.includes(i.id) ? ' (finished)' : ''}</T>
-                <T style={{ fontFamily: F.semi }}>{i.label}</T>
-              </Pressable>
-            ))}
-          </Card>
-        </View>
-      ))}
-      <T v="sub">{t('Tick what you already have at home.')}</T>
-      <Btn kind="outline" title={t('What can I cook from home?')} onPress={() => router.push('/pantry')} />
+      {aisles.map((aisle) => {
+        const all = items.filter((i) => i.aisle === aisle);
+        const got = all.filter(ticked).length;
+        // Still to buy first; ticked ones sink to the bottom.
+        const list = [...all.filter((i) => !ticked(i)), ...(hideHave ? [] : all.filter(ticked))];
+        if (!list.length) return null;
+        return (
+          <View key={aisle} style={{ gap: 6 }}>
+            <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+              <T v="h2" style={{ marginTop: 0 }}>{AISLE_LABEL[aisle]}</T>
+              <T v="sub">{got}/{all.length}</T>
+            </Row>
+            <Card style={{ paddingVertical: 4, gap: 0 }}>
+              {list.map((i, n) => {
+                const on = ticked(i);
+                const out = finished.includes(i.id);
+                return (
+                  <Pressable key={i.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => press(i.id)}
+                    style={({ pressed }) => [s.item, n > 0 && s.line, pressed && { opacity: 0.6 }]}>
+                    <View style={[s.box, on && s.boxOn]}>{on && <Icon name="check" size={16} color="#FFFFFF" />}</View>
+                    <T style={[{ flex: 1, color: on ? C.sub : C.text }, on && { textDecorationLine: 'line-through' }]}>{label(i.id)}</T>
+                    {out && <View style={s.out}><T style={{ fontSize: 11, lineHeight: 16, color: C.nonveg, fontFamily: F.semi }}>{t('finished')}</T></View>}
+                    <T style={{ fontFamily: F.semi, color: on ? C.sub : C.text }}>{i.label}</T>
+                  </Pressable>
+                );
+              })}
+            </Card>
+          </View>
+        );
+      })}
     </Screen>
   );
 }
+
+const s = StyleSheet.create({
+  segment: { flexDirection: 'row', backgroundColor: C.border, borderRadius: 14, padding: 4 },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: C.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  bar: { height: 8, borderRadius: 4, backgroundColor: C.border, overflow: 'hidden' },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: C.green },
+  item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  line: { borderTopWidth: 1, borderColor: C.border },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: C.green, borderColor: C.green },
+  out: { backgroundColor: C.warnTint, borderRadius: 6, paddingHorizontal: 6 },
+});
