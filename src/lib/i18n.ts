@@ -34,6 +34,10 @@ const HI: Record<string, string> = {
   'Whole month': 'पूरा महीना', 'Fresh this week': 'इस हफ़्ते ताज़ा', 'Share list on WhatsApp': 'WhatsApp पर सूची भेजें', 'Tick what you already have at home.': 'जो घर में है उस पर निशान लगाएं।',
   'New this week': 'इस हफ़्ते नया', 'Add to my week': 'हफ़्ते में जोड़ें',
   'Food choices': 'खाने की पसंद', 'Family and health': 'परिवार और सेहत', 'Taste and time': 'स्वाद और समय', 'Occasions I follow': 'मेरे त्योहार', 'Download my data': 'मेरा डेटा लें',
+  'Tap a meal to change it. Hold a dish and drag it onto another meal to swap them.': 'बदलने के लिए किसी भोजन पर टैप करें। अदला-बदली के लिए डिश को दबाकर दूसरे भोजन पर खींचें।',
+  'A breakfast dish stays at breakfast.': 'नाश्ते की डिश नाश्ते में ही रहेगी।', 'Only breakfast dishes go at breakfast.': 'नाश्ते में सिर्फ़ नाश्ते की डिश जाती है।',
+  'That day does not allow this dish in your food choices.': 'आपकी पसंद के हिसाब से उस दिन यह डिश नहीं बनती।',
+  'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };
 

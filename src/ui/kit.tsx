@@ -120,11 +120,12 @@ function TabBar() {
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-export function Screen({ children, title, kicker, back, tabs, footer }: { children: ReactNode; title?: string; kicker?: string; back?: boolean; tabs?: boolean; footer?: ReactNode }) {
+/** `overlay` floats above the page (used for a dish being dragged); `scroll={false}` holds the page still. */
+export function Screen({ children, title, kicker, back, tabs, footer, overlay, scroll = true }: { children: ReactNode; title?: string; kicker?: string; back?: boolean; tabs?: boolean; footer?: ReactNode; overlay?: ReactNode; scroll?: boolean }) {
   const t = useT();
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView scrollEnabled={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {back && <View style={{ marginLeft: -10 }}><IconBtn name="back" label={t('Back')} onPress={goBack} /></View>}
         {kicker ? <T v="label">{kicker}</T> : null}
         {title ? <T v="h1">{title}</T> : null}
@@ -132,6 +133,7 @@ export function Screen({ children, title, kicker, back, tabs, footer }: { childr
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
       {tabs ? <TabBar /> : null}
+      {overlay}
     </SafeAreaView>
   );
 }

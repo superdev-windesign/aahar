@@ -93,7 +93,7 @@ The tab bar is on every screen that passes `tabs`. Its order is Today, Week, Fee
 | Route | File | What it does |
 |---|---|---|
 | `/today` | `today.tsx` | Festival card, three meal cards (tap to open the recipe, swap button), cook status card, health card. Fetches news from the server each time it comes into view. |
-| `/week` | `week.tsx` | Seven days × three meals, swap any meal, "Remake week". Opened with `?add=<recipeId>` it becomes a picker for where to put a dish. |
+| `/week` | `week.tsx` | Compact grid: seven days × three meals with dish pictures. Tap a meal to swap it; hold a dish and drag it onto another meal to trade them (`lib/drag.ts`: breakfast stays breakfast, food rules for the day apply; a blocked target shows orange). Swaps and "Remake week" can be undone. Opened with `?add=<recipeId>` it becomes a picker for where to put a dish. |
 | `/feed` | `feed.tsx` | "New this week" dish ideas, each opens its recipe or adds to the week. |
 | `/ration` | `ration.tsx` | Shopping list from the plan, by aisle. Whole month or fresh this week. Tick what you have. Cook's finished items at the top. Share on WhatsApp. Link to Cook from home. |
 | `/pantry` | `pantry.tsx` | **Cook from home.** Dishes the family can make from what it ticked on Ration, for breakfast, lunch or dinner (starts on the next meal by the clock). "Ready to cook" (nothing missing) and "Buy one thing" (names it). Pick one → "Cook this for dinner" puts it in today's plan, keeping today's sides. Logic in `lib/pantry.ts`: only dishes the family's hard rules allow today; oil, ghee and the sweeteners-and-seeds shelf count as always at home; anything the cook reported finished counts as not at home; dishes using up vegetables and dairy rank first. Also linked from Today. |
