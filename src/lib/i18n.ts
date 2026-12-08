@@ -40,6 +40,9 @@ const HI: Record<string, string> = {
   'Up next': 'अगला', 'Dishes from what you have in the kitchen': 'रसोई में जो है, उससे बनने वाले व्यंजन', 'g protein': 'ग्राम प्रोटीन', 'g fibre': 'ग्राम फ़ाइबर',
   'to buy': 'खरीदना है', 'at home': 'घर में', 'Everything is at home': 'सब कुछ घर में है', 'Show ticked': 'टिक वाले दिखाएँ', 'Hide ticked': 'टिक वाले छिपाएँ',
   'Cook says these are finished': 'कुक के अनुसार ये खत्म हैं', 'Tap one when you have bought it.': 'खरीदने के बाद उस पर टैप करें।', 'finished': 'खत्म',
+  'For you': 'आपके लिए', 'High protein': 'ज़्यादा प्रोटीन', 'Under 20 min': '20 मिनट से कम', 'Millets': 'मोटा अनाज', 'protein': 'प्रोटीन',
+  'Six picks, changing every week': 'हर हफ़्ते छह नए व्यंजन', 'Pick of the week': 'इस हफ़्ते की पसंद', 'More to try': 'और आज़माएँ',
+  'Already in your week': 'पहले से आपके हफ़्ते में है', 'In your week': 'हफ़्ते में है', 'Nothing matches this filter with your food choices.': 'आपकी पसंद में इस फ़िल्टर से कुछ नहीं मिला।',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };
