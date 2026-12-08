@@ -4,7 +4,8 @@ import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useT } from '../lib/i18n';
-import { C, F } from '../theme';
+import { haptic } from '../lib/haptics';
+import { C, F, LIFT, ON_DARK, R } from '../theme';
 
 const ICONS = {
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
@@ -67,6 +68,52 @@ export function Rise({ children, i = 0, style }: { children: ReactNode; i?: numb
     <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>
       {children}
     </Animated.View>
+  );
+}
+
+/** A two- or three-way switch. Options are [value, label]. */
+export function Segment<V extends string>({ options, value, onChange }: { options: [V, string][]; value: V; onChange: (v: V) => void }) {
+  return (
+    <View style={styles.segment}>
+      {options.map(([v, label]) => {
+        const on = v === value;
+        return (
+          <Press key={v} role="tab" state={{ selected: on }} onPress={() => { if (!on) { haptic.select(); onChange(v); } }} style={[styles.segBtn, on && styles.segOn]}>
+            <Text numberOfLines={1} style={[styles.segText, on && { color: C.text }]}>{label}</Text>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The dark green feature panel used at the top of a page. */
+export function Hero({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.hero, style]}>{children}</View>;
+}
+/** A big number with a small label, for Hero panels. */
+export function Stat({ value, label }: { value: ReactNode; label: string }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+/** A small rounded label. */
+export function Tag({ text, tone = 'plain' }: { text: string; tone?: 'plain' | 'good' | 'warn' | 'gold' }) {
+  const [bg, fg] = { plain: [C.ground, C.sub], good: [C.tint, C.green], warn: [C.warnTint, C.nonveg], gold: [C.turmericTint, C.turmericText] }[tone];
+  return <View style={[styles.tag, { backgroundColor: bg }]}><Text style={[styles.tagText, { color: fg }]}>{text}</Text></View>;
+}
+
+/** A section heading with an optional count or action on the right. */
+export function Section({ title, right }: { title: string; right?: ReactNode }) {
+  return (
+    <View style={[styles.row, { justifyContent: 'space-between', marginTop: 8 }]}>
+      <T v="h2" style={{ marginTop: 0, flex: 1 }}>{title}</T>
+      {typeof right === 'string' || typeof right === 'number' ? <T v="sub">{right}</T> : right}
+    </View>
   );
 }
 
@@ -194,8 +241,8 @@ const styles = StyleSheet.create({
   body: { fontFamily: F.body, fontSize: 15, lineHeight: 22, color: C.text },
   sub: { fontFamily: F.body, fontSize: 13, lineHeight: 19, color: C.sub },
   label: { fontFamily: F.semi, fontSize: 13, lineHeight: 19, color: C.sub },
-  card: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
-  btn: { height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  card: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: R.lg, padding: 14, gap: 6 },
+  btn: { height: 54, borderRadius: R.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   outline: { backgroundColor: C.card, borderWidth: 1, borderColor: C.chipBorder },
   btnText: { fontFamily: F.semi, fontSize: 16, color: '#FFFFFF' },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card, justifyContent: 'center' },
@@ -203,7 +250,16 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card, paddingHorizontal: 14, fontFamily: F.body, fontSize: 15, color: C.text },
+  input: { minHeight: 48, borderRadius: R.md, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card, paddingHorizontal: 14, fontFamily: F.body, fontSize: 15, color: C.text },
+  segment: { flexDirection: 'row', backgroundColor: C.border, borderRadius: R.md + 2, padding: 4 },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: R.md - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segOn: { backgroundColor: C.card, ...LIFT },
+  segText: { fontFamily: F.semi, fontSize: 13, color: C.sub },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.text, borderRadius: R.xl, padding: 18 },
+  statValue: { fontFamily: F.head, fontSize: 22, lineHeight: 28, color: ON_DARK.text },
+  statLabel: { fontFamily: F.body, fontSize: 11, lineHeight: 14, color: ON_DARK.sub },
+  tag: { alignSelf: 'flex-start', borderRadius: R.sm - 2, paddingHorizontal: 7, paddingVertical: 1 },
+  tagText: { fontFamily: F.semi, fontSize: 11, lineHeight: 16 },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.border, backgroundColor: C.card },
   tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 2 },
   tabText: { fontFamily: F.medium, fontSize: 11 },

@@ -7,8 +7,8 @@ import { googleReady, useGoogleSignIn } from '../lib/google';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { eraseHome, signOut } from '../lib/sync';
-import { C, F } from '../theme';
-import { Btn, Card, Chip, Icon, Row, Screen, T, Wrap } from '../ui/kit';
+import { C, F, ON_DARK, R } from '../theme';
+import {Btn, Card, Chip, Hero, Icon, Row, Screen, T, Wrap } from '../ui/kit';
 import { flip } from '../ui/setup';
 
 const DIET: Record<string, string> = { veg: 'Vegetarian', egg: 'Eggetarian', nonveg: 'Non-veg', jain: 'Jain', vegan: 'Vegan', mixed: 'Mixed' };
@@ -40,14 +40,14 @@ export default function Home() {
 
   return (
     <Screen tabs title={t('My home')}>
-      <View style={st.hero}>
+      <Hero>
         <View style={st.avatar}><Icon name="home" size={26} color="#FFFFFF" /></View>
         <View style={{ flex: 1 }}>
           <T style={{ fontFamily: F.head, fontSize: 20, lineHeight: 26, color: '#FFFFFF' }}>{t(DIET[prefs.diet] ?? '')} {t('home')}</T>
-          <T v="sub" style={{ color: '#C9DDCB' }}>{people}</T>
-          <T v="sub" style={{ color: '#C9DDCB' }}>{googleEmail ? `✓ ${googleEmail}` : t('Saved on this phone only')}</T>
+          <T v="sub" style={{ color: ON_DARK.sub }}>{people}</T>
+          <T v="sub" style={{ color: ON_DARK.sub }}>{googleEmail ? `✓ ${googleEmail}` : t('Saved on this phone only')}</T>
         </View>
-      </View>
+      </Hero>
 
       <T v="label" style={st.section}>{t('Cook')}</T>
       <Card onPress={() => router.push('/invite-cook')} label={cook ? cook.name : t('Add your cook')}
@@ -123,11 +123,10 @@ export default function Home() {
 }
 
 const st = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.text, borderRadius: 18, padding: 16 },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   section: { marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 12 },
-  group: { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
+  group: { backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
   item: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8 },
   line: { borderTopWidth: 1, borderColor: C.border },
 });

@@ -6,10 +6,11 @@ import { BY_ID } from '../data/recipes';
 import { whatsapp } from '../lib/actions';
 import { useDishName, useT } from '../lib/i18n';
 import { AISLE_LABEL, ration, usedIn, type RationItem } from '../lib/ration';
+import { haptic } from '../lib/haptics';
 import { useStore } from '../lib/store';
 import { clearFinished } from '../lib/sync';
-import { C, F } from '../theme';
-import { Btn, Card, Icon, Press, Ring, Row, Screen, T } from '../ui/kit';
+import { C, F, ON_DARK, R } from '../theme';
+import {Btn, Card, Hero, Icon, Press, Ring, Row, Screen, Segment, T, Tag } from '../ui/kit';
 
 type Item = RationItem & { monthly: boolean };
 const EMOJI: Record<string, string> = { finished: '⚠️', veg: '🥬', dairy: '🥛', meat: '🍗', grain: '🌾', dal: '🫘', oil: '🫙', spice: '🧂' };
@@ -39,6 +40,7 @@ export default function Ration() {
   buy.sort((a, b) => +finished.includes(b.id) - +finished.includes(a.id) || a.aisle.localeCompare(b.aisle));
 
   const flip = (id: string) => {
+    haptic.tap();
     if (finished.includes(id)) {
       clearFinished(id).catch(() => {});
       toggle('finished', id);
@@ -62,8 +64,8 @@ export default function Ration() {
         <View style={{ flex: 1 }}>
           <Row style={{ gap: 6 }}>
             <T style={{ fontFamily: F.medium }}>{label(i.id)}</T>
-            {out && <View style={[s.tag, { backgroundColor: C.warnTint }]}><T style={[s.tagText, { color: C.nonveg }]}>{t('Cook says finished')}</T></View>}
-            {!out && i.monthly && !done && <View style={s.tag}><T style={s.tagText}>{t('monthly')}</T></View>}
+            {out && <Tag tone="warn" text={t('Cook says finished')} />}
+            {!out && i.monthly && !done && <Tag text={t('monthly')} />}
           </Row>
           <T v="sub" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16 }}>{forWhat(i.id)}</T>
         </View>
@@ -101,16 +103,16 @@ export default function Ration() {
     <Screen tabs title={t('Ration')}
       footer={tab === 'buy' && buy.length > 0 ? <Btn title={`${t('Send list on WhatsApp')} (${buy.length})`} onPress={share} /> : undefined}>
       {items.length > 0 && (
-        <View style={s.hero}>
-          <Ring value={allHome / items.length} size={76} stroke={8} color={C.turmeric} track="#33503D">
+        <Hero style={{ gap: 16 }}>
+          <Ring value={allHome / items.length} size={76} stroke={8} color={C.turmeric} track={ON_DARK.track}>
             <T style={{ fontFamily: F.head, fontSize: 18, lineHeight: 22, color: '#FFFFFF' }}>{Math.round((allHome / items.length) * 100)}%</T>
           </Ring>
           <View style={{ flex: 1, gap: 2 }}>
             <T style={{ fontFamily: F.head, fontSize: 22, lineHeight: 28, color: '#FFFFFF' }}>{items.length - allHome} {t('to buy')}</T>
-            <T style={{ color: '#C9DDCB', fontSize: 13, lineHeight: 18 }}>{allHome} {t('of')} {items.length} {t('already at home')}</T>
-            <T style={{ color: '#C9DDCB', fontSize: 12, lineHeight: 16 }}>✦ {t('Updates by itself from your menu')}</T>
+            <T style={{ color: ON_DARK.sub, fontSize: 13, lineHeight: 18 }}>{allHome} {t('of')} {items.length} {t('already at home')}</T>
+            <T style={{ color: ON_DARK.sub, fontSize: 12, lineHeight: 16 }}>✦ {t('Updates by itself from your menu')}</T>
           </View>
-        </View>
+        </Hero>
       )}
       {items.length > 0 && (
         <View style={s.tabs}>
@@ -118,7 +120,7 @@ export default function Ration() {
             const on = tab === k;
             const n = k === 'buy' ? items.length - allHome : allHome;
             return (
-              <Press key={k} role="tab" state={{ selected: on }} onPress={() => setTab(k)}
+              <Press key={k} role="tab" state={{ selected: on }} onPress={() => { if (tab !== k) haptic.select(); setTab(k); }}
                 style={[s.tab, on && (k === 'buy' ? s.tabBuy : s.tabHome)]}>
                 <T style={{ fontSize: 20 }}>{k === 'buy' ? '🛒' : '🏠'}</T>
                 <T style={{ fontFamily: F.semi, color: on ? '#FFFFFF' : C.text }}>{t(k === 'buy' ? 'Buy list' : 'Available at home')}</T>
@@ -137,15 +139,8 @@ export default function Ration() {
         </Card>
       ) : tab === 'buy' ? (
         <>
-          <View style={s.segment}>
-            {(['all', 'fresh', 'monthly'] as const).map((k) => (
-              <Press key={k} role="tab" state={{ selected: only === k }} onPress={() => setOnly(k)} style={[s.segBtn, only === k && s.segOn]}>
-                <T style={{ fontFamily: F.semi, fontSize: 13, color: only === k ? C.text : C.sub }}>
-                  {t(k === 'all' ? 'All' : k === 'fresh' ? 'This week' : 'Monthly')} · {items.filter((i) => k === 'all' || (k === 'monthly') === i.monthly).filter((i) => !atHome(i)).length}
-                </T>
-              </Press>
-            ))}
-          </View>
+          <Segment value={only} onChange={setOnly}
+            options={(['all', 'fresh', 'monthly'] as const).map((k) => [k, `${t(k === 'all' ? 'All' : k === 'fresh' ? 'This week' : 'Monthly')} · ${items.filter((i) => k === 'all' || (k === 'monthly') === i.monthly).filter((i) => !atHome(i)).length}`])} />
           {buy.length === 0 ? (
             <Card style={{ backgroundColor: C.tint, borderColor: C.green, alignItems: 'center' }}>
               <T style={{ fontSize: 28 }}>✓</T>
@@ -186,14 +181,10 @@ export default function Ration() {
 }
 
 const s = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: C.text, borderRadius: 20, padding: 18 },
-  segment: { flexDirection: 'row', backgroundColor: C.border, borderRadius: 14, padding: 4 },
-  segBtn: { flex: 1, minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: C.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   emoji: { width: 32, height: 32, borderRadius: 10, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },
   gotAll: { paddingHorizontal: 10, minHeight: 32, borderRadius: 16, borderWidth: 1, borderColor: C.chipBorder, justifyContent: 'center' },
   tabs: { flexDirection: 'row', gap: 10 },
-  tab: { flex: 1, borderRadius: 18, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, padding: 14, gap: 2 },
+  tab: { flex: 1, borderRadius: R.xl, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, padding: 14, gap: 2 },
   tabBuy: { backgroundColor: C.nonveg, borderColor: C.nonveg },
   tabHome: { backgroundColor: C.green, borderColor: C.green },
   usedUp: { borderRadius: 10, borderWidth: 1, borderColor: '#E7B8A8', paddingHorizontal: 8, paddingVertical: 2 },
@@ -201,8 +192,4 @@ const s = StyleSheet.create({
   line: { borderTopWidth: 1, borderColor: C.border },
   box: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.green, borderColor: C.green },
-  tag: { backgroundColor: C.ground, borderRadius: 6, paddingHorizontal: 6 },
-  tagText: { fontSize: 11, lineHeight: 16, fontFamily: F.semi, color: C.sub },
-  group: { marginTop: 4, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 },
-  homeHead: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, marginTop: 8 },
 });

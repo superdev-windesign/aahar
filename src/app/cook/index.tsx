@@ -7,7 +7,7 @@ import { longDate } from '../../lib/dates';
 import { SLOTS } from '../../lib/planner';
 import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Chip, Icon, Ring, Rise, Row, Screen, T } from '../../ui/kit';
+import { Btn, Card, Chip, Hero, Icon, Ring, Rise, Row, Screen, T } from '../../ui/kit';
 import { clock, REMIND_TIMES, setCookReminder } from '../../lib/remind';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -47,7 +47,7 @@ export default function CookHomes() {
         const doneN = all.filter(Boolean).length;
         const nx = nextSlot();
         return (
-          <View style={st.hero}>
+          <Hero>
             <View style={{ flex: 1, gap: 4 }}>
               <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते' : 'Hello'}{name ? `, ${name}` : ''} 👋</T>
               <T style={{ fontFamily: F.hi, color: '#C9DDCB', fontSize: 14, lineHeight: 20 }}>
@@ -59,7 +59,7 @@ export default function CookHomes() {
               <T style={{ fontFamily: F.head, fontSize: 18, lineHeight: 22, color: '#FFFFFF' }}>{doneN}/{all.length}</T>
               <T style={{ fontSize: 10, lineHeight: 12, color: '#C9DDCB', fontFamily: F.hi }}>{hi ? 'बना' : 'done'}</T>
             </Ring>
-          </View>
+          </Hero>
         );
       })()}
       {loading && <T v="sub">{hi ? 'लोड हो रहा है…' : 'Loading…'}</T>}
@@ -122,7 +122,6 @@ export default function CookHomes() {
 }
 
 const st = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.text, borderRadius: 22, padding: 18 },
   nextPill: { alignSelf: 'flex-start', backgroundColor: C.turmericTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4 },
   homeHead: { gap: 12, padding: 14, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.border },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },

@@ -8,11 +8,12 @@ import { useDishName, useT } from '../../lib/i18n';
 import { recipeNutrition } from '../../lib/nutrition';
 import { isNonVeg } from '../../lib/planner';
 import { formatQty, portions } from '../../lib/ration';
+import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
-import { C, F } from '../../theme';
+import { C, F, R } from '../../theme';
 import { Dish } from '../../ui/Dish';
 import { photoOf } from '../../data/photos';
-import { Btn, Card, Icon, IconBtn, Mark, Press, Row, Screen, T } from '../../ui/kit';
+import {Btn, Card, Icon, IconBtn, Mark, Press, Row, Screen, T, Tag } from '../../ui/kit';
 
 export default function RecipeScreen() {
   const t = useT();
@@ -73,13 +74,13 @@ export default function RecipeScreen() {
             {r.items.map(([i, q], n) => {
               const on = got.includes(i);
               return (
-                <Press key={i} role="checkbox" state={{ checked: on }} onPress={() => setGot(on ? got.filter((x) => x !== i) : [...got, i])}
+                <Press key={i} role="checkbox" state={{ checked: on }} onPress={() => { haptic.tap(); setGot(on ? got.filter((x) => x !== i) : [...got, i]); }}
                   style={[st.row, n > 0 && st.line]}>
                   <View style={[st.box, on && st.boxOn]}>{on && <Icon name="check" size={14} color="#FFFFFF" />}</View>
                   <T style={[{ flex: 1 }, on && { color: C.sub, textDecorationLine: 'line-through' }]}>{lang === 'hi' ? ING[i].hi : ING[i].name}</T>
                   {have.length > 0 && !['oil', 'spice'].includes(ING[i].aisle) && (have.includes(i) && !finished.includes(i)
-                    ? <View style={[st.tag, { backgroundColor: C.tint }]}><T style={[st.tagText, { color: C.green }]}>{t('at home')}</T></View>
-                    : <View style={[st.tag, { backgroundColor: C.warnTint }]}><T style={[st.tagText, { color: C.nonveg }]}>{t('to buy')}</T></View>)}
+                    ? <Tag tone="good" text={t('at home')} />
+                    : <Tag tone="warn" text={t('to buy')} />)}
                   <T style={{ fontFamily: F.semi, color: on ? C.sub : C.text }}>{formatQty(i, q * servings)}</T>
                 </Press>
               );
@@ -102,7 +103,7 @@ export default function RecipeScreen() {
             {steps.map((text, i) => {
               const isDone = i < stepsDone, now = i === stepsDone;
               return (
-                <Press key={text} label={`${t('Step')} ${i + 1}`} onPress={() => setStepsDone(isDone ? i : i + 1)}
+                <Press key={text} label={`${t('Step')} ${i + 1}`} onPress={() => { haptic.tap(); setStepsDone(isDone ? i : i + 1); }}
                   style={[st.step, now && st.stepNow, isDone && { opacity: 0.6 }]}>
                   <View style={[st.num, (isDone || now) && { backgroundColor: C.green, borderColor: C.green }]}>
                     {isDone ? <Icon name="check" size={16} color="#FFFFFF" /> : <T style={{ fontFamily: F.semi, fontSize: 13, color: now ? '#FFFFFF' : C.sub }}>{i + 1}</T>}
@@ -121,12 +122,10 @@ export default function RecipeScreen() {
 }
 
 const st = StyleSheet.create({
-  stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.border },
+  stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.xl, borderWidth: 1, borderColor: C.border },
   row: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { borderTopWidth: 1, borderColor: C.border },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
-  tag: { borderRadius: 6, paddingHorizontal: 6 },
-  tagText: { fontSize: 11, lineHeight: 16, fontFamily: F.semi },
   boxOn: { backgroundColor: C.green, borderColor: C.green },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 12 },
   stepNow: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },

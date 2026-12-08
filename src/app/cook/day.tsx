@@ -7,8 +7,9 @@ import { SLOT_EN, SLOT_HI, SLOT_TIME, speak } from '../../lib/actions';
 import { useCookData } from '../../lib/cook';
 import { SLOTS } from '../../lib/planner';
 import { formatQty } from '../../lib/ration';
+import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
-import { C, F } from '../../theme';
+import { C, F, R } from '../../theme';
 import { Dish } from '../../ui/Dish';
 import { Btn, Card, Chip, Icon, IconBtn, Press, Ring, Row, Screen, T, Wrap, goBack } from '../../ui/kit';
 
@@ -53,7 +54,7 @@ export default function CookDay() {
               <T v="h2" style={{ fontFamily: F.hiBold, marginTop: 0 }}>{hi ? SLOT_HI[s] : SLOT_EN[s]}</T>
               <View style={st.time}><T style={{ fontSize: 12, lineHeight: 16, fontFamily: F.semi, color: C.sub }}>{SLOT_TIME[s]}</T></View>
             </Row>
-            <Press role="checkbox" state={{ checked: !!home.done[s] }} onPress={() => send({ done: { [s]: !home.done[s] } })}
+            <Press role="checkbox" state={{ checked: !!home.done[s] }} onPress={() => { if (home.done[s]) haptic.tap(); else haptic.done(); send({ done: { [s]: !home.done[s] } }); }}
               style={[st.done, home.done[s] && st.doneOn]} label={hi ? 'बन गया' : 'Mark done'}>
               <Icon name="check" size={18} color={home.done[s] ? '#FFFFFF' : C.green} />
               <T style={{ fontFamily: hi ? F.hiBold : F.semi, color: home.done[s] ? '#FFFFFF' : C.green }}>{home.done[s] ? (hi ? 'बन गया' : 'Done') : (hi ? 'बन गया?' : 'Mark done')}</T>
@@ -108,8 +109,8 @@ export default function CookDay() {
 }
 
 const st = StyleSheet.create({
-  progress: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 14 },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: R.xl, borderWidth: 1, borderColor: C.border, padding: 14 },
   time: { backgroundColor: C.card, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingHorizontal: 8 },
-  done: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: C.green, backgroundColor: C.card },
+  done: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: R.xl, borderWidth: 1.5, borderColor: C.green, backgroundColor: C.card },
   doneOn: { backgroundColor: C.green },
 });

@@ -11,6 +11,7 @@ import { useDishName, useT } from '../lib/i18n';
 import { dishesNutrition } from '../lib/nutrition';
 import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
+import { haptic } from '../lib/haptics';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
 import { Need } from '../ui/Need';
@@ -39,7 +40,11 @@ export default function Today() {
   const next = nextSlot();
   const filled = SLOTS.filter((sl) => day[sl].length);
   const cooked = filled.filter((sl) => done[`${date}:${sl}`]).length;
-  const toggleDone = (sl: string) => set({ done: { ...done, [`${date}:${sl}`]: !done[`${date}:${sl}`] } });
+  const toggleDone = (sl: string) => {
+    const now = !done[`${date}:${sl}`];
+    if (now) haptic.done(); else haptic.tap();
+    set({ done: { ...done, [`${date}:${sl}`]: now } });
+  };
 
   return (
     <Screen tabs title={title} kicker={longDate(new Date(), lang === 'hi')}>

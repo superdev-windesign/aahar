@@ -6,8 +6,9 @@ import { BY_ID, METHODS, METHODS_HI } from '../../data/recipes';
 import { speak } from '../../lib/actions';
 import { useCookData } from '../../lib/cook';
 import { formatQty } from '../../lib/ration';
+import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
-import { C, F } from '../../theme';
+import { C, F, R } from '../../theme';
 import { Dish } from '../../ui/Dish';
 import { Btn, Card, Icon, IconBtn, Press, Row, Screen, T } from '../../ui/kit';
 
@@ -35,7 +36,7 @@ export default function CookRecipe() {
         done
           ? <Btn title={hi ? 'फिर से शुरू करें' : 'Start again'} kind="outline" onPress={() => setStep(0)} />
           : <Btn title={step === 0 ? (hi ? 'बनाना शुरू करें' : 'Start cooking') : (hi ? `अगला चरण (${step + 1}/${steps.length})` : `Next step (${step + 1}/${steps.length})`)}
-              onPress={() => { const n = step + 1; setStep(n); if (steps[n]) say(steps[n]); }} />
+              onPress={() => { const n = step + 1; setStep(n); if (n >= steps.length) haptic.done(); else haptic.tap(); if (steps[n]) say(steps[n]); }} />
       ) : undefined}>
       <View style={{ alignItems: 'center' }}><Dish recipe={r} size={190} /></View>
       <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 28, lineHeight: 38, textAlign: 'center' }}>{name}</T>
@@ -71,7 +72,7 @@ export default function CookRecipe() {
             const isDone = i < step, now = i === step;
             return (
               <View key={text} style={[s.step, now && s.stepNow, isDone && { opacity: 0.55 }]}>
-              <Press onPress={() => setStep(isDone ? i : i + 1)} style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}
+              <Press onPress={() => { haptic.tap(); setStep(isDone ? i : i + 1); }} style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}
                 label={`${hi ? 'चरण' : 'Step'} ${i + 1}`}>
                 <View style={[s.num, (isDone || now) && { backgroundColor: C.green, borderColor: C.green }]}>
                   {isDone ? <Icon name="check" size={18} color="#FFFFFF" /> : <T style={{ fontFamily: F.semi, color: now ? '#FFFFFF' : C.sub }}>{i + 1}</T>}
@@ -98,7 +99,7 @@ export default function CookRecipe() {
 const s = StyleSheet.create({
   pill: { backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: 4 },
   pillText: { fontFamily: F.semi, fontSize: 13 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: R.xl, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card },
   actionText: { fontFamily: F.semi, color: C.green },
   row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { borderTopWidth: 1, borderColor: C.border },
@@ -107,7 +108,7 @@ const s = StyleSheet.create({
   boxOn: { backgroundColor: C.green, borderColor: C.green },
   bar: { height: 8, borderRadius: 4, backgroundColor: C.border, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: C.green },
-  step: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 14 },
+  step: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, padding: 14 },
   stepNow: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },
   num: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
 });

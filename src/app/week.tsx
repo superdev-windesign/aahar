@@ -9,10 +9,11 @@ import { cannotGo, swapMeals, type Spot } from '../lib/drag';
 import { useDishName, useT } from '../lib/i18n';
 import { allowed, mealNonVeg, SLOTS, type Day } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
-import { C, F } from '../theme';
+import { haptic } from '../lib/haptics';
+import { C, F, ON_DARK, R } from '../theme';
 import { Dish } from '../ui/Dish';
 import { Need } from '../ui/Need';
-import { Btn, Card, IconBtn, Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
+import {Btn, Card, Hero, IconBtn, Mark, Press, Rise, Row, Screen, Segment, Stat, T } from '../ui/kit';
 
 type El = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -72,6 +73,7 @@ export default function Week() {
     const o = await measure(layer.current);
     drag.current = { from: spot, rects, origin: { x: o?.x ?? 0, y: o?.y ?? 0 }, moved: false, over: null };
     setNote(null);
+    haptic.lift();
     setFrom(spot);
     place(pageX, pageY);
   };
@@ -84,7 +86,8 @@ export default function Week() {
     if (!d?.over || key(d.over) === key(d.from)) return;
     const before = useStore.getState().week;
     const r = swapMeals(before, d.from, d.over, useStore.getState().prefs);
-    if ('why' in r) return setNote({ text: t(r.why) });
+    if ('why' in r) { haptic.no(); return setNote({ text: t(r.why) }); }
+    haptic.done();
     set({ week: r.week });
     setNote({ text: `${t('Swapped')}: ${DAYS[d.from.day]} ${t(SLOT_EN[d.from.slot])} and ${DAYS[d.over.day]} ${t(SLOT_EN[d.over.slot])}`, undo: before });
   };
@@ -119,21 +122,13 @@ export default function Week() {
         </Card>
       ) : (
         <>
-          <View style={s.summary}>
-            {([[Math.round(weekN.kcal / 7), t('kcal a day')], [Math.round(weekN.p / 7), t('g protein a day')], [dishes, t('different dishes')], [nonVegDays, t('non-veg days')]] as const).map(([v, l]) => (
-              <View key={l} style={{ flex: 1 }}>
-                <T style={{ fontFamily: F.head, fontSize: 20, lineHeight: 26, color: '#FFFFFF' }}>{v}</T>
-                <T style={{ fontSize: 11, lineHeight: 14, color: '#C9DDCB' }}>{l}</T>
-              </View>
-            ))}
-          </View>
-          <View style={s.segment}>
-            {(['day', 'grid'] as const).map((m) => (
-              <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={[s.segBtn, mode === m && s.segOn]}>
-                <T style={{ fontFamily: F.semi, fontSize: 14, color: mode === m ? C.text : C.sub }}>{t(m === 'day' ? 'Day by day' : 'Whole week')}</T>
-              </Pressable>
-            ))}
-          </View>
+          <Hero style={{ gap: 8 }}>
+            <Stat value={Math.round(weekN.kcal / 7)} label={t('kcal a day')} />
+            <Stat value={Math.round(weekN.p / 7)} label={t('g protein a day')} />
+            <Stat value={dishes} label={t('different dishes')} />
+            <Stat value={nonVegDays} label={t('non-veg days')} />
+          </Hero>
+          <Segment value={mode} onChange={setMode} options={[['day', t('Day by day')], ['grid', t('Whole week')]]} />
         </>
       )}
       {note && (
@@ -155,8 +150,8 @@ export default function Week() {
                 const on = i === sel;
                 const date = addDays(start, i);
                 return (
-                  <Press key={i} label={DAYS[i]} role="tab" state={{ selected: on }} onPress={() => setSel(i)} style={[s.pill, on && s.pillOn]}>
-                    <T style={{ fontSize: 12, lineHeight: 16, color: on ? '#C9DDCB' : C.sub, fontFamily: F.medium }}>{DAYS[i].slice(0, 3)}</T>
+                  <Press key={i} label={DAYS[i]} role="tab" state={{ selected: on }} onPress={() => { if (i !== sel) haptic.select(); setSel(i); }} style={[s.pill, on && s.pillOn]}>
+                    <T style={{ fontSize: 12, lineHeight: 16, color: on ? ON_DARK.sub : C.sub, fontFamily: F.medium }}>{DAYS[i].slice(0, 3)}</T>
                     <T style={{ fontFamily: F.head, fontSize: 20, lineHeight: 26, color: on ? '#FFFFFF' : C.text }}>{date.getDate()}</T>
                     <View style={{ flexDirection: 'row', gap: 3, height: 6 }}>
                       {i === today && <View style={[s.dot, { backgroundColor: on ? '#FFFFFF' : C.green }]} />}
@@ -271,7 +266,7 @@ export default function Week() {
 }
 
 const s = StyleSheet.create({
-  day: { flexDirection: 'row', gap: 6, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 6 },
+  day: { flexDirection: 'row', gap: 6, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, padding: 6 },
   today: { borderColor: C.green, borderWidth: 2 },
   dayLabel: { width: 40, alignItems: 'center', justifyContent: 'center', gap: 2 },
   tile: { flex: 1, minHeight: 112, borderRadius: 12, padding: 6, gap: 4, alignItems: 'center', backgroundColor: C.ground, borderWidth: 1, borderColor: 'transparent', userSelect: 'none' },
@@ -279,11 +274,7 @@ const s = StyleSheet.create({
   tileFrom: { opacity: 0.35, borderStyle: 'dashed', borderColor: C.sub },
   tileOver: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },
   tileNo: { borderColor: C.nonveg, borderWidth: 2, borderStyle: 'dashed', backgroundColor: C.warnTint },
-  summary: { flexDirection: 'row', gap: 8, backgroundColor: C.text, borderRadius: 18, padding: 16 },
-  segment: { flexDirection: 'row', backgroundColor: C.border, borderRadius: 14, padding: 4 },
-  segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: C.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  pill: { width: 56, paddingVertical: 8, borderRadius: 16, alignItems: 'center', gap: 2, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  pill: { width: 56, paddingVertical: 8, borderRadius: R.lg, alignItems: 'center', gap: 2, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
   pillOn: { backgroundColor: C.green, borderColor: C.green },
   dot: { width: 6, height: 6, borderRadius: 3 },
   side: { backgroundColor: C.ground, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
