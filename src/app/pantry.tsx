@@ -10,7 +10,7 @@ import { allowed, isNonVeg, SLOTS, type Slot } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
-import { Btn, Card, Chip, Mark, Row, Screen, T, Wrap, goBack } from '../ui/kit';
+import { Btn, Card, Chip, Empty, Mark, Row, Screen, T, Wrap, goBack } from '../ui/kit';
 
 /** "Cook from home": dishes the family can make from what it ticked on the Ration page. */
 export default function Pantry() {
@@ -62,15 +62,9 @@ export default function Pantry() {
       </Wrap>
 
       {!atHome ? (
-        <Card>
-          <T>{t('Tick what you already have at home on the Ration page, and dishes you can make will show here.')}</T>
-          <Btn kind="outline" title={t('Open Ration')} onPress={() => router.push('/ration')} />
-        </Card>
+        <Empty emoji="🧺" title={t('Nothing marked at home yet')} hint={t('Tick what you already have at home on the Ration page, and dishes you can make will show here.')} action={t('Open Ration')} onAction={() => router.push('/ration')} />
       ) : !ready.length && !oneShort.length ? (
-        <Card>
-          <T>{t('Nothing fits with what is at home. Tick more items on the Ration page.')}</T>
-          <Btn kind="outline" title={t('Open Ration')} onPress={() => router.push('/ration')} />
-        </Card>
+        <Empty emoji="🥄" title={t('Nothing fits with what is at home. Tick more items on the Ration page.')} action={t('Open Ration')} onAction={() => router.push('/ration')} />
       ) : null}
 
       {ready.length > 0 && <T v="h2">{t('Ready to cook')}</T>}

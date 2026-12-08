@@ -10,6 +10,7 @@ import { useStore } from '../lib/store';
 import { openOnTap } from '../lib/remind';
 import { startSync } from '../lib/sync';
 import { C } from '../theme';
+import { Toaster } from '../ui/Toast';
 
 export default function Layout() {
   const [fonts, fontError] = useFonts({
@@ -31,6 +32,7 @@ export default function Layout() {
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ground } }} />
+      <Toaster />
     </>
   );
 }

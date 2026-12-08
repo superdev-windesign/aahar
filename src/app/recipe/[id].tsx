@@ -11,7 +11,7 @@ import { formatQty, portions } from '../../lib/ration';
 import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
 import { C, F, R } from '../../theme';
-import { Dish } from '../../ui/Dish';
+import { DishPhoto } from '../../ui/Dish';
 import { photoOf } from '../../data/photos';
 import {Btn, Card, Icon, IconBtn, Mark, Press, Row, Screen, T, Tag } from '../../ui/kit';
 
@@ -38,16 +38,18 @@ export default function RecipeScreen() {
 
   return (
     <Screen back footer={<Btn title={t('Send to cook')} onPress={send} />}>
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        <Dish recipe={r} size={200} />
-        {photo && (
-          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(photo.page)}>
-            <T v="sub" style={{ fontSize: 11 }}>Photo: {photo.by}, {photo.licence}, Wikimedia Commons</T>
-          </Pressable>
-        )}
+      <View style={{ borderRadius: R.xl, overflow: 'hidden' }}>
+        <DishPhoto recipe={r} height={240} />
+        <View style={st.band}>
+          <Row><Mark nonVeg={isNonVeg(r)} /><T v="h1" style={{ flex: 1, color: '#FFFFFF' }}>{name(r)}</T></Row>
+          <T style={{ color: '#E6F0E8', fontSize: 13, lineHeight: 18 }}>{r.time} min · {r.cuisine}</T>
+        </View>
       </View>
-      <Row><Mark nonVeg={isNonVeg(r)} /><T v="h1" style={{ flex: 1 }}>{name(r)}</T></Row>
-      <T v="sub">{r.time} min · {r.cuisine}</T>
+      {photo && (
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(photo.page)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <T v="sub" style={{ fontSize: 11 }}>Photo: {photo.by}, {photo.licence}, Wikimedia Commons</T>
+        </Pressable>
+      )}
       {r.items.length > 0 ? (
         <>
           <Row style={{ gap: 6 }}>
@@ -122,6 +124,7 @@ export default function RecipeScreen() {
 }
 
 const st = StyleSheet.create({
+  band: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 14, gap: 2, backgroundColor: 'rgba(20,40,28,0.72)' },
   stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.xl, borderWidth: 1, borderColor: C.border },
   row: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { borderTopWidth: 1, borderColor: C.border },

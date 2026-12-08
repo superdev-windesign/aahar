@@ -11,11 +11,12 @@ import { useDishName, useT } from '../lib/i18n';
 import { dishesNutrition } from '../lib/nutrition';
 import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
+import { toast } from '../ui/Toast';
 import { haptic } from '../lib/haptics';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
 import { Need } from '../ui/Need';
-import { Btn, Card, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, T } from '../ui/kit';
+import { Btn, Card, Empty, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, T } from '../ui/kit';
 
 export default function Today() {
   const t = useT();
@@ -31,8 +32,7 @@ export default function Today() {
   if (!day) {
     return (
       <Screen tabs title={title}>
-        <T v="sub">No plan yet.</T>
-        <Btn title={t('Create my week')} onPress={() => generate()} />
+        <Empty emoji="🍽️" title={t('No plan yet')} hint={t('Make a week of meals in one tap. You can change any dish later.')} action={t('Create my week')} onAction={() => generate()} />
       </Screen>
     );
   }
@@ -44,6 +44,7 @@ export default function Today() {
     const now = !done[`${date}:${sl}`];
     if (now) haptic.done(); else haptic.tap();
     set({ done: { ...done, [`${date}:${sl}`]: now } });
+    if (now) toast(`${t(SLOT_EN[sl as keyof typeof SLOT_EN])} ${t('cooked')} ✓`, { undo: () => set({ done: { ...useStore.getState().done, [`${date}:${sl}`]: false } }) });
   };
 
   return (
@@ -170,6 +171,6 @@ export default function Today() {
 }
 
 const st = StyleSheet.create({
-  check: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  check: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   checkOn: { backgroundColor: C.green, borderColor: C.green },
 });

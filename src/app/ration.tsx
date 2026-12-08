@@ -10,7 +10,7 @@ import { haptic } from '../lib/haptics';
 import { useStore } from '../lib/store';
 import { clearFinished } from '../lib/sync';
 import { C, F, ON_DARK, R } from '../theme';
-import {Btn, Card, Hero, Icon, Press, Ring, Row, Screen, Segment, T, Tag } from '../ui/kit';
+import { Btn, Card, Empty, Hero, Icon, Press, Ring, Row, Screen, Segment, T, Tag } from '../ui/kit';
 
 type Item = RationItem & { monthly: boolean };
 const EMOJI: Record<string, string> = { finished: '⚠️', veg: '🥬', dairy: '🥛', meat: '🍗', grain: '🌾', dal: '🫘', oil: '🫙', spice: '🧂' };
@@ -132,11 +132,7 @@ export default function Ration() {
       )}
 
       {!items.length ? (
-        <Card>
-          <T style={{ fontFamily: F.semi }}>{t('No menu yet')}</T>
-          <T v="sub">{t('Make your week first, and the list will fill in.')}</T>
-          <Btn kind="outline" title={t('Open Week')} onPress={() => router.replace('/week')} />
-        </Card>
+        <Empty emoji="🛒" title={t('No menu yet')} hint={t('Make your week first, and the list will fill in.')} action={t('Open Week')} onAction={() => router.replace('/week')} />
       ) : tab === 'buy' ? (
         <>
           <Segment value={only} onChange={setOnly}
@@ -154,12 +150,7 @@ export default function Ration() {
           )}
         </>
       ) : home.length === 0 ? (
-        <Card style={{ alignItems: 'center', gap: 8 }}>
-          <T style={{ fontSize: 28 }}>🏠</T>
-          <T style={{ fontFamily: F.semi }}>{t('Nothing marked at home yet')}</T>
-          <T v="sub" style={{ textAlign: 'center' }}>{t('Tick items on the Buy list as you buy them, or if you already have them.')}</T>
-          <Btn kind="outline" title={t('Open Buy list')} onPress={() => setTab('buy')} />
-        </Card>
+        <Empty emoji="🏠" title={t('Nothing marked at home yet')} hint={t('Tick items on the Buy list as you buy them, or if you already have them.')} action={t('Open Buy list')} onAction={() => setTab('buy')} />
       ) : (
         <>
           <Card onPress={() => router.push('/pantry')} style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
@@ -182,7 +173,7 @@ export default function Ration() {
 
 const s = StyleSheet.create({
   emoji: { width: 32, height: 32, borderRadius: 10, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },
-  gotAll: { paddingHorizontal: 10, minHeight: 32, borderRadius: 16, borderWidth: 1, borderColor: C.chipBorder, justifyContent: 'center' },
+  gotAll: { paddingHorizontal: 14, minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: C.chipBorder, justifyContent: 'center' },
   tabs: { flexDirection: 'row', gap: 10 },
   tab: { flex: 1, borderRadius: R.xl, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, padding: 14, gap: 2 },
   tabBuy: { backgroundColor: C.nonveg, borderColor: C.nonveg },

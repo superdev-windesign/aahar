@@ -22,8 +22,44 @@ export function Icon({ name, size = 22, color = C.text }: { name: IconName; size
   );
 }
 
+const DEVANAGARI = /[ऀ-ॿ]/;
+const hasHindi = (c: ReactNode): boolean => (typeof c === 'string' ? DEVANAGARI.test(c) : Array.isArray(c) ? c.some(hasHindi) : false);
+
+/** Text. Grows with the phone's font-size setting (up to 1.6x). Hindi gets taller lines so its marks above and below are not cut. */
 export function T({ children, style, v = 'body', numberOfLines }: { children: ReactNode; style?: StyleProp<TextStyle>; v?: 'h1' | 'h2' | 'body' | 'sub' | 'label'; numberOfLines?: number }) {
-  return <Text numberOfLines={numberOfLines} style={[styles[v], style]}>{children}</Text>;
+  let fit: TextStyle | undefined;
+  if (hasHindi(children)) {
+    const f = StyleSheet.flatten([styles[v], style]) ?? {};
+    const size = f.fontSize ?? 15;
+    if (!f.lineHeight || f.lineHeight < size * 1.5) fit = { lineHeight: Math.ceil(size * 1.5) };
+  }
+  return <Text numberOfLines={numberOfLines} maxFontSizeMultiplier={1.6} style={[styles[v], style, fit]}>{children}</Text>;
+}
+
+/** Grey pulsing block shown while something loads. */
+export function Skeleton({ w = '100%', h = 16, radius = R.sm, style }: { w?: ViewStyle['width']; h?: number; radius?: number; style?: StyleProp<ViewStyle> }) {
+  const [o] = useState(() => new Animated.Value(0.5));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(o, { toValue: 0.5, duration: 700, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [o]);
+  return <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ width: w, height: h, borderRadius: radius, backgroundColor: C.border, opacity: o }, style]} />;
+}
+
+/** Friendly empty state: a big emoji, a line, a hint and an optional button. */
+export function Empty({ emoji, title, hint, action, onAction }: { emoji: string; title: string; hint?: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}><Text style={{ fontSize: 32 }}>{emoji}</Text></View>
+      <T style={{ fontFamily: F.semi, textAlign: 'center' }}>{title}</T>
+      {hint ? <T v="sub" style={{ textAlign: 'center' }}>{hint}</T> : null}
+      {action && onAction ? <View style={{ alignSelf: 'stretch', marginTop: 4 }}><Btn kind="outline" title={action} onPress={onAction} /></View> : null}
+    </View>
+  );
 }
 
 export function Mark({ nonVeg }: { nonVeg: boolean }) {
@@ -155,8 +191,8 @@ export function Card({ children, onPress, style, label, side, below }: { childre
 export function Btn({ title, onPress, kind = 'primary', disabled }: { title: string; onPress: () => void; kind?: 'primary' | 'outline' | 'link'; disabled?: boolean }) {
   return (
     <Press disabled={disabled} onPress={onPress}
-      style={[styles.btn, kind === 'primary' && { backgroundColor: C.green }, kind === 'outline' && styles.outline, kind === 'link' && { height: 44 }, disabled && { opacity: 0.4 }]}>
-      <Text style={[styles.btnText, kind !== 'primary' && { color: C.green }]}>{title}</Text>
+      style={[styles.btn, kind === 'primary' && { backgroundColor: C.green }, kind === 'outline' && styles.outline, kind === 'link' && { minHeight: 44, paddingVertical: 4 }, disabled && { opacity: 0.4 }]}>
+      <Text maxFontSizeMultiplier={1.4} style={[styles.btnText, kind !== 'primary' && { color: C.green }, hasHindi(title) && { fontFamily: F.hiBold, lineHeight: 26 }]}>{title}</Text>
     </Press>
   );
 }
@@ -165,7 +201,7 @@ export function Chip({ label, on, onPress, warn }: { label: string; on: boolean;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
       style={[styles.chip, on && { backgroundColor: warn ? C.warnTint : C.tint, borderColor: warn ? C.nonveg : C.green }]}>
-      <Text style={styles.chipText}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.4} style={[styles.chipText, hasHindi(label) && { fontFamily: F.hi, lineHeight: 22 }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -241,8 +277,10 @@ const styles = StyleSheet.create({
   body: { fontFamily: F.body, fontSize: 15, lineHeight: 22, color: C.text },
   sub: { fontFamily: F.body, fontSize: 13, lineHeight: 19, color: C.sub },
   label: { fontFamily: F.semi, fontSize: 13, lineHeight: 19, color: C.sub },
+  empty: { alignItems: 'center', gap: 6, paddingVertical: 24, paddingHorizontal: 16, backgroundColor: C.card, borderRadius: R.xl, borderWidth: 1, borderColor: C.border, borderStyle: 'dashed' },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   card: { backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: R.lg, padding: 14, gap: 6 },
-  btn: { height: 54, borderRadius: R.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btn: { minHeight: 54, paddingVertical: 8, borderRadius: R.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   outline: { backgroundColor: C.card, borderWidth: 1, borderColor: C.chipBorder },
   btnText: { fontFamily: F.semi, fontSize: 16, color: '#FFFFFF' },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card, justifyContent: 'center' },
@@ -252,7 +290,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 48, borderRadius: R.md, borderWidth: 1, borderColor: C.chipBorder, backgroundColor: C.card, paddingHorizontal: 14, fontFamily: F.body, fontSize: 15, color: C.text },
   segment: { flexDirection: 'row', backgroundColor: C.border, borderRadius: R.md + 2, padding: 4 },
-  segBtn: { flex: 1, minHeight: 40, borderRadius: R.md - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segBtn: { flex: 1, minHeight: 44, borderRadius: R.md - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   segOn: { backgroundColor: C.card, ...LIFT },
   segText: { fontFamily: F.semi, fontSize: 13, color: C.sub },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.text, borderRadius: R.xl, padding: 18 },

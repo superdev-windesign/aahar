@@ -11,7 +11,7 @@ import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
 import { C, F, R } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Chip, Icon, IconBtn, Press, Ring, Row, Screen, T, Wrap, goBack } from '../../ui/kit';
+import { Btn, Card, Chip, Icon, IconBtn, Press, Ring, Row, Screen, Skeleton, T, Wrap, goBack } from '../../ui/kit';
 
 export default function CookDay() {
   const { homeId } = useLocalSearchParams<{ homeId: string }>();
@@ -20,7 +20,13 @@ export default function CookDay() {
   const [reporting, setReporting] = useState(false);
   const [error, setError] = useState('');
   const home = homes.find((h) => h.homeId === Number(homeId ?? 0));
-  if (!home) return <Screen back><T v="sub">{hi ? 'लोड हो रहा है…' : 'Loading…'}</T></Screen>;
+  if (!home) return (
+    <Screen back>
+      <Skeleton w="70%" h={30} />
+      <Skeleton h={110} radius={R.xl} />
+      {[0, 1, 2].map((k) => <Card key={k} style={{ gap: 10 }}><Skeleton w="40%" h={14} /><Row><Skeleton w={64} h={64} radius={32} /><View style={{ flex: 1, gap: 6 }}><Skeleton w="70%" h={18} /><Skeleton w="45%" h={12} /></View></Row></Card>)}
+    </Screen>
+  );
 
   const slots = SLOTS.filter((s) => home.menu?.[s].length);
   const name = (id: string) => (hi ? BY_ID[id].hi : BY_ID[id].name);

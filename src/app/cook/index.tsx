@@ -7,7 +7,7 @@ import { longDate } from '../../lib/dates';
 import { SLOTS } from '../../lib/planner';
 import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Chip, Hero, Icon, Ring, Rise, Row, Screen, T } from '../../ui/kit';
+import { Btn, Card, Chip, Hero, Icon, Ring, Rise, Row, Screen, Skeleton, T } from '../../ui/kit';
 import { clock, REMIND_TIMES, setCookReminder } from '../../lib/remind';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -62,7 +62,11 @@ export default function CookHomes() {
           </Hero>
         );
       })()}
-      {loading && <T v="sub">{hi ? 'लोड हो रहा है…' : 'Loading…'}</T>}
+      {loading && !homes.length && <View style={{ gap: 12 }}>{[0, 1].map((k) => (
+        <Card key={k} style={{ gap: 12 }}>
+          <Row><Skeleton w={44} h={44} radius={22} /><View style={{ flex: 1, gap: 6 }}><Skeleton w="60%" h={16} /><Skeleton w="35%" h={12} /></View></Row>
+          <Row><Skeleton w={52} h={52} radius={26} /><View style={{ flex: 1, gap: 6 }}><Skeleton w="40%" h={12} /><Skeleton w="80%" h={16} /></View></Row>
+        </Card>))}</View>}
       {error ? <><T v="sub" style={{ color: C.nonveg }}>{error}</T><Btn kind="outline" title={hi ? 'फिर कोशिश करें' : 'Try again'} onPress={refresh} /></> : null}
       {homes.map((h, hi_) => {
         const slots = SLOTS.filter((s) => h.menu?.[s].length);

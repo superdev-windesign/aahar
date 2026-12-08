@@ -7,10 +7,11 @@ import { dishesNutrition } from '../lib/nutrition';
 import { addDays, DAYS, MONTHS, mondayOf } from '../lib/dates';
 import { cannotGo, swapMeals, type Spot } from '../lib/drag';
 import { useDishName, useT } from '../lib/i18n';
-import { allowed, mealNonVeg, SLOTS, type Day } from '../lib/planner';
+import { allowed, mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { haptic } from '../lib/haptics';
 import { C, F, ON_DARK, R } from '../theme';
+import { toast } from '../ui/Toast';
 import { Dish } from '../ui/Dish';
 import { Need } from '../ui/Need';
 import {Btn, Card, Hero, IconBtn, Mark, Press, Rise, Row, Screen, Segment, Stat, T } from '../ui/kit';
@@ -39,7 +40,6 @@ export default function Week() {
   // Drag to swap: hold a dish, move it onto another meal, let go.
   const [from, setFrom] = useState<Spot | null>(null);
   const [over, setOver] = useState<Spot | null>(null);
-  const [note, setNote] = useState<{ text: string; undo?: Day[] } | null>(null);
   const [mode, setMode] = useState<'day' | 'grid'>(add ? 'grid' : 'day');
   const [sel, setSel] = useState(today);
   const all = week.flatMap((d) => SLOTS.flatMap((sl) => d[sl]));
@@ -72,7 +72,6 @@ export default function Week() {
     await Promise.all([...tiles].map(async ([k, v]) => { const r = await measure(v); if (r) rects.set(k, r); }));
     const o = await measure(layer.current);
     drag.current = { from: spot, rects, origin: { x: o?.x ?? 0, y: o?.y ?? 0 }, moved: false, over: null };
-    setNote(null);
     haptic.lift();
     setFrom(spot);
     place(pageX, pageY);
@@ -86,10 +85,10 @@ export default function Week() {
     if (!d?.over || key(d.over) === key(d.from)) return;
     const before = useStore.getState().week;
     const r = swapMeals(before, d.from, d.over, useStore.getState().prefs);
-    if ('why' in r) { haptic.no(); return setNote({ text: t(r.why) }); }
+    if ('why' in r) { haptic.no(); return toast(t(r.why), { tone: 'warn' }); }
     haptic.done();
     set({ week: r.week });
-    setNote({ text: `${t('Swapped')}: ${DAYS[d.from.day]} ${t(SLOT_EN[d.from.slot])} and ${DAYS[d.over.day]} ${t(SLOT_EN[d.over.slot])}`, undo: before });
+    toast(`${t('Swapped')}: ${DAYS[d.from.day]} ${t(SLOT_EN[d.from.slot])} and ${DAYS[d.over.day]} ${t(SLOT_EN[d.over.slot])}`, { undo: () => set({ week: before }) });
   };
   // Built each render; it reads the finger from the event, so nothing is lost when the page re-renders mid-drag.
   // eslint-disable-next-line react-hooks/refs -- the callbacks read refs during the gesture, not during render
@@ -130,14 +129,6 @@ export default function Week() {
           </Hero>
           <Segment value={mode} onChange={setMode} options={[['day', t('Day by day')], ['grid', t('Whole week')]]} />
         </>
-      )}
-      {note && (
-        <Card style={{ backgroundColor: note.undo ? C.tint : C.turmericTint, borderColor: note.undo ? C.green : C.turmeric, paddingVertical: 4 }}>
-          <Row>
-            <T style={{ flex: 1, color: note.undo ? C.text : C.turmericText }}>{note.text}</T>
-            {note.undo && <Btn kind="link" title={t('Undo')} onPress={() => { set({ week: note.undo! }); setNote(null); }} />}
-          </Row>
-        </Card>
       )}
 
       {mode === 'day' && !adding && week[sel] && (() => {
@@ -231,8 +222,11 @@ export default function Week() {
                 const blocked = isOver && !!(cannotGo(week[from.day][from.slot], spot, prefs) || cannotGo(meal, from, prefs));
                 const press = () => {
                   if (!adding) return router.push({ pathname: '/swap', params: { day: i, slot } });
+                  const before = useStore.getState().week;
                   setMeal(i, slot, [adding.id, ...meal.slice(1)]);
                   router.setParams({ add: '' });
+                  haptic.done();
+                  toast(`${t('Added to')} ${DAYS[i]} ${t(SLOT_EN[slot])}`, { undo: () => set({ week: before }) });
                 };
                 return (
                   <Pressable key={slot} ref={(v) => { tiles.set(key(spot), v as unknown as El); }} accessibilityRole="button"
@@ -260,7 +254,7 @@ export default function Week() {
         })}
       </View>}
       <Btn kind="outline" title={t('Remake week')}
-        onPress={() => { const before = useStore.getState().week; generate(); setNote({ text: t('New week made'), undo: before }); }} />
+        onPress={() => { const before = useStore.getState().week; generate(); toast(t('New week made'), { undo: () => set({ week: before }) }); }} />
     </Screen>
   );
 }

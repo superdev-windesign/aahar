@@ -8,7 +8,7 @@ import { allowed, isNonVeg } from '../lib/planner';
 import { useStore } from '../lib/store';
 import { C, F, R } from '../theme';
 import { DishPhoto } from '../ui/Dish';
-import { Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
+import { Empty, Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
 
 const FILTERS: [string, string, (r: Recipe) => boolean][] = [
   ['For you', '✨', () => true], ['High protein', '💪', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', '⚡', (r) => r.time <= 20],
@@ -55,7 +55,7 @@ export default function Feed() {
         })}
       </ScrollView>
 
-      {!hero && <T v="sub">{t('Nothing matches this filter with your food choices.')}</T>}
+      {!hero && <Empty emoji="🔍" title={t('Nothing matches this filter with your food choices.')} action={t('Show all')} onAction={() => setFilter('For you')} />}
 
       {hero && (
         <Rise>
@@ -118,9 +118,9 @@ const st = StyleSheet.create({
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150, backgroundColor: 'rgba(16,32,22,0.62)' },
   heroText: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 4 },
   badge: { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginBottom: 4 },
-  add: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.green, justifyContent: 'center' },
+  add: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.green, justifyContent: 'center' },
   addLight: { backgroundColor: '#FFFFFF' },
-  added: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.tint, justifyContent: 'center' },
+  added: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.tint, justifyContent: 'center' },
   mini: { width: 150 },
   timePill: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
   card: { backgroundColor: C.card, borderRadius: R.xl, borderWidth: 1, borderColor: C.border, padding: 10, gap: 6 },

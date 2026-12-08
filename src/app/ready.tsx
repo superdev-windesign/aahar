@@ -8,7 +8,8 @@ import { dishesNutrition } from '../lib/nutrition';
 import { isNonVegDay, mealNonVeg, SLOTS } from '../lib/planner';
 import { useStore } from '../lib/store';
 import { Dish } from '../ui/Dish';
-import { Btn, Card, Mark, Row, Screen, T, Wrap } from '../ui/kit';
+import { C, ON_DARK } from '../theme';
+import { Btn, Card, Icon, Mark, Rise, Row, Screen, T, Wrap } from '../ui/kit';
 
 export default function Ready() {
   const t = useT();
@@ -47,15 +48,24 @@ export default function Ready() {
         ))}
       </Row>
       <Wrap>
-        {stats.map(([n, label]) => (
-          <Card key={label} style={{ width: '48%' }}>
-            <T v="h1">{n}</T>
-            <T v="sub">{label}</T>
-          </Card>
+        {stats.map(([n, label], i) => (
+          <Rise key={label} i={i} style={{ width: '48%' }}>
+            <Card style={{ backgroundColor: i === 0 ? C.text : C.card, borderColor: i === 0 ? C.text : C.border }}>
+              <T v="h1" style={i === 0 && { color: '#FFFFFF' }}>{n}</T>
+              <T v="sub" style={i === 0 && { color: ON_DARK.sub }}>{label}</T>
+            </Card>
+          </Rise>
         ))}
       </Wrap>
       <T v="h2">{t('What this plan follows')}</T>
-      {rules.map((r) => <T key={r}>• {r}</T>)}
+      <Card style={{ gap: 10 }}>
+        {rules.map((r) => (
+          <Row key={r} style={{ alignItems: 'flex-start' }}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}><Icon name="check" size={13} color={C.green} /></View>
+            <T style={{ flex: 1 }}>{r}</T>
+          </Row>
+        ))}
+      </Card>
     </Screen>
   );
 }
