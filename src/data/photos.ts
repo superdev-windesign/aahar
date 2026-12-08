@@ -1,6 +1,6 @@
 /**
  * Real dish photos from Wikimedia Commons (free licences; credit shown on the recipe page).
- * Picked by hand from each dish's Wikipedia article; dishes without a good match keep the drawn plate.
+ * Picked by hand from each dish's Wikipedia article or a Commons search; dishes without a good match keep the drawn plate.
  * [file path, has a 500px thumbnail, author, licence]
  */
 const P: Record<string, [string, boolean, string, string]> = {
@@ -38,6 +38,31 @@ const P: Record<string, [string, boolean, string, string]> = {
   makkiroti: ['4/49/Makki_Di_Roti.JPG', true, 'Vsigamany', 'CC BY-SA 4.0'],
   chikki: ['6/6c/Peanut_Chikki.JPG', true, 'Zeel Patel', 'CC BY-SA 4.0'],
   kheer: ['4/46/Kheer.jpg', true, 'stu spivack', 'CC BY-SA 2.0'],
+  poha: ['e/e6/Maharastrian_Kanda_Poha.jpg', true, 'Pranit pawar', 'CC BY-SA 4.0'],
+  oats: ['0/06/Masala_Oats_by_Dr._Raju_Kasambe_DSCN7840_%288%29.jpg', true, 'Dr. Raju Kasambe', 'CC BY-SA 4.0'],
+  besanchilla: ['8/89/Gram_flour_Chilla_%28Besan_ka_Cheela%29.JPG', true, 'Mdsmds0', 'CC BY-SA 4.0'],
+  eggbhurji: ['4/47/Egg-bhurji.jpg', true, 'Essh2981', 'CC BY-SA 4.0'],
+  moongdal: ['e/e5/Moong_Dal_Palak.JPG', true, 'Miansari66', 'CC0'],
+  chole: ['a/aa/Chole_Bhature_1.jpg', true, 'Gaurav Dhwaj Khadka', 'CC BY-SA 4.0'],
+  paneerbhurji: ['4/45/Paneer_Capsicum_Bhurji.JPG', true, 'Mdsmds0', 'CC BY-SA 4.0'],
+  chickencurry: ['6/6f/Chicken_Curry_North_Indian_Style.jpg', true, 'Deepti135', 'CC BY-SA 4.0'],
+  fishcurry: ['3/35/Tuna_Fish_curry_South_Indian_Style.jpg', true, 'Pradeepraajkumar1981', 'CC BY-SA 4.0'],
+  bhindi: ['2/22/Bhindi_Masala.jpg', true, 'Monali.mishra', 'CC BY-SA 4.0'],
+  dalfry: ['b/b2/Tadka_Dal.jpg', true, 'Southofindia', 'CC BY-SA 3.0'],
+  dalplain: ['b/b1/Dal_Fry_Recipe_In_Dhaba_Style_From_Indian_Cuisine_By_Sonia_Goyal.jpg', true, 'Sonia Goyal Jaipur', 'CC BY-SA 2.0'],
+  chanalauki: ['f/f2/Lauki_Chana_Dal_Recipe_From_North_Indian_Cuisine_By_Sonia_Goyal.jpg', true, 'Sonia Goyal Jaipur', 'CC BY-SA 2.0'],
+  lobia: ['f/fe/Lobia_Curry.JPG', true, 'Miansari66', 'CC0'],
+  soyacurry: ['1/1a/Soya_chunks_takkali_curry.jpg', true, 'Keerthinellikkalaya', 'CC BY-SA 4.0'],
+  soyanoodles: ['1/13/Hakka_Noodles.JPG', true, 'Aparna Balasubramanian', 'CC BY-SA 4.0'],
+  eggcurry: ['1/12/Spicy_Anda_Curry.jpg', true, 'onlybestrecipes.com', 'CC BY-SA 4.0'],
+  chickenstew: ['5/56/Kerala_Chicken_Stew_%2815914732695%29.jpg', true, 'Yummy O Yummy', 'CC BY 2.0'],
+  laukisabzi: ['a/a0/Lauki_Ki_Bhujia.JPG', true, 'Miansari66', 'CC0'],
+  gajarmatar: ['c/c0/Carrot_and_Peas_Bhaji.jpg', true, 'DreamyFlutura11', 'CC BY-SA 4.0'],
+  pumpkinsabzi: ['7/76/Pumpkin_Curry_%28Kaddu_Ki_Sabzi%29.JPG', true, 'Mdsmds0', 'CC BY-SA 4.0'],
+  karela: ['2/2c/Stuffed_Karela.JPG', true, 'Ravi Talwar', 'CC BY-SA 4.0'],
+  mushroom: ['d/d1/Mushroom_Masala_by_Dr._Raju_Kasambe_IMG_20190701_%289%29.jpg', true, 'Dr. Raju Kasambe', 'CC BY-SA 4.0'],
+  sprouts: ['4/4f/Sprouted_Moong_Salad.JPG', true, 'Abhijit Patil', 'CC BY-SA 4.0'],
+  beansabzi: ['4/46/Beans_poriyal.JPG', true, 'Nithyasrm', 'CC BY-SA 4.0'],
 };
 
 const BASE = 'https://upload.wikimedia.org/wikipedia/commons/';
