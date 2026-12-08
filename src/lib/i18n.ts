@@ -60,6 +60,8 @@ const HI: Record<string, string> = {
   'You have everything for this week': 'इस हफ़्ते का सब सामान घर में है', 'To buy': 'खरीदना है', 'Tap when you have it': 'मिल जाए तो टैप करें', 'Finished at home': 'घर में खत्म',
   'At home': 'घर में है', 'Hide': 'छिपाएँ', 'Show': 'दिखाएँ', 'Cook says finished': 'कुक: खत्म', 'monthly': 'महीने का',
   'Grains and flour': 'अनाज और आटा', 'Dals and pulses': 'दालें', 'Oil and ghee': 'तेल और घी', 'Sweeteners and seeds': 'मीठा और बीज', 'Dairy and eggs': 'दूध, दही, अंडे', 'Vegetables and fruit': 'सब्ज़ी और फल', 'Meat and fish': 'मांस और मछली',
+  'of': 'में से', 'already at home': 'पहले से घर में', 'Updates by itself from your menu': 'मेनू से अपने आप बदलती है', 'All': 'सब', 'This week': 'इस हफ़्ते', 'Monthly': 'महीने का', 'Got all': 'सब मिल गया',
+  'Tap an item when you have it. It moves to At home.': 'चीज़ मिल जाए तो टैप करें। वह "घर में है" में चली जाएगी।',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };
