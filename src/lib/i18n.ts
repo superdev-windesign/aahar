@@ -54,6 +54,7 @@ const HI: Record<string, string> = {
   'ready': 'तैयार', 'Step': 'चरण', 'Tap a step when it is done.': 'चरण पूरा होने पर उस पर टैप करें।', 'All steps done. Enjoy your meal!': 'सब चरण पूरे। खाने का आनंद लें!',
   'Basic method. Full tested recipes are still to be written.': 'सामान्य तरीका। पूरी जाँची हुई रेसिपी अभी लिखी जानी है।',
   'kcal a day': 'kcal रोज़', 'g protein a day': 'ग्राम प्रोटीन रोज़', 'different dishes': 'अलग व्यंजन', 'non-veg days': 'नॉन-वेज दिन', 'Day by day': 'दिन-ब-दिन', 'Whole week': 'पूरा हफ़्ता', 'fibre': 'फ़ाइबर', 'sides': 'साथ में',
+  'All at home': 'सब घर में है', 'For': 'इसके लिए:',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };

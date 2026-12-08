@@ -11,6 +11,7 @@ import { allowed, mealNonVeg, SLOTS, type Day } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
+import { Need } from '../ui/Need';
 import { Btn, Card, IconBtn, Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
 
 type El = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
@@ -200,6 +201,7 @@ export default function Week() {
                           </Row>
                         )}
                         {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{main.time} min · {Math.round(n.kcal)} kcal · {Math.round(n.p)} g {t('protein')}</T>}
+                        <Need meal={meal} />
                       </View>
                     </Row>
                   </Card>

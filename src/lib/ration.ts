@@ -37,3 +37,22 @@ export function ration(week: Day[], prefs: Prefs, view: 'month' | 'week'): Ratio
     })
     .sort((a, b) => a.aisle.localeCompare(b.aisle) || b.amount - a.amount);
 }
+
+/** Oil, ghee, sugar and seeds: taken as always in the kitchen, never flagged as missing. */
+const BASIC: Aisle[] = ['oil', 'spice'];
+
+export type Use = { day: number; slot: (typeof SLOTS)[number]; recipe: string };
+/** Every meal in the week that uses this ingredient, in week order. */
+export function usedIn(week: Day[], ing: string): Use[] {
+  const out: Use[] = [];
+  week.forEach((d, day) => SLOTS.forEach((slot) => d[slot].forEach((recipe) => {
+    if (BY_ID[recipe]?.items.some(([i]) => i === ing)) out.push({ day, slot, recipe });
+  })));
+  return out;
+}
+
+/** Ingredients a meal needs that are not at home: not ticked on the Ration page, or reported finished by the cook. */
+export function missingFor(meal: string[], have: string[], finished: string[] = []): string[] {
+  const need = new Set(meal.flatMap((id) => BY_ID[id]?.items.map(([i]) => i) ?? []));
+  return [...need].filter((i) => ING[i] && !BASIC.includes(ING[i].aisle) && (!have.includes(i) || finished.includes(i)));
+}

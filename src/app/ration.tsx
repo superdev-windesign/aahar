@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ING } from '../data/ingredients';
 import { whatsapp } from '../lib/actions';
-import { MONTHS } from '../lib/dates';
-import { useT } from '../lib/i18n';
-import { AISLE_LABEL, ration, type RationItem } from '../lib/ration';
+import { MONTHS , DAYS } from '../lib/dates';
+import { useDishName, useT } from '../lib/i18n';
+import { AISLE_LABEL, ration, usedIn, type RationItem } from '../lib/ration';
+import { BY_ID } from '../data/recipes';
 import { useStore } from '../lib/store';
 import { clearFinished } from '../lib/sync';
 import { C, F } from '../theme';
@@ -13,6 +14,7 @@ import { Btn, Card, Chip, Icon, Row, Screen, T, Wrap } from '../ui/kit';
 
 export default function Ration() {
   const t = useT();
+  const dish = useDishName();
   const { week, prefs, have, finished, lang, toggle } = useStore();
   const [view, setView] = useState<'month' | 'week'>('month');
   const items = ration(week, prefs, view);
@@ -100,7 +102,17 @@ export default function Ration() {
                   <Pressable key={i.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => press(i.id)}
                     style={({ pressed }) => [s.item, n > 0 && s.line, pressed && { opacity: 0.6 }]}>
                     <View style={[s.box, on && s.boxOn]}>{on && <Icon name="check" size={16} color="#FFFFFF" />}</View>
-                    <T style={[{ flex: 1, color: on ? C.sub : C.text }, on && { textDecorationLine: 'line-through' }]}>{label(i.id)}</T>
+                    <View style={{ flex: 1 }}>
+                      <T style={[{ color: on ? C.sub : C.text }, on && { textDecorationLine: 'line-through' }]}>{label(i.id)}</T>
+                      {(() => {
+                        const u = usedIn(week, i.id);
+                        if (!u.length) return null;
+                        const names = [...new Set(u.map((x) => dish(BY_ID[x.recipe])))];
+                        return <T v="sub" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16 }}>
+                          {t('For')} {names.slice(0, 2).join(', ')}{names.length > 2 ? ` +${names.length - 2}` : ''} · {[...new Set(u.map((x) => DAYS[x.day].slice(0, 3)))].join(' ')}
+                        </T>;
+                      })()}
+                    </View>
                     {out && <View style={s.out}><T style={{ fontSize: 11, lineHeight: 16, color: C.nonveg, fontFamily: F.semi }}>{t('finished')}</T></View>}
                     <T style={{ fontFamily: F.semi, color: on ? C.sub : C.text }}>{i.label}</T>
                   </Pressable>

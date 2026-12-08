@@ -13,6 +13,7 @@ import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
+import { Need } from '../ui/Need';
 import { Btn, Card, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, T } from '../ui/kit';
 
 export default function Today() {
@@ -106,6 +107,7 @@ export default function Today() {
                   </Row>
                 )}
                 {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{main.time} min · {Math.round(n.kcal)} kcal · {Math.round(n.p)} g protein</T>}
+                <Need meal={meal} />
               </View>
             </Row>
           </Card>

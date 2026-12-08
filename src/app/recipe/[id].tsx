@@ -18,7 +18,7 @@ export default function RecipeScreen() {
   const t = useT();
   const name = useDishName();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { prefs, links, cook, lang } = useStore();
+  const { prefs, links, cook, lang, have, finished } = useStore();
   const [servings, setServings] = useState(() => Math.max(1, Math.round(portions(prefs))));
   // Cooking helpers, for this visit only: what is gathered, and which steps are done.
   const [got, setGot] = useState<string[]>([]);
@@ -77,6 +77,9 @@ export default function RecipeScreen() {
                   style={[st.row, n > 0 && st.line]}>
                   <View style={[st.box, on && st.boxOn]}>{on && <Icon name="check" size={14} color="#FFFFFF" />}</View>
                   <T style={[{ flex: 1 }, on && { color: C.sub, textDecorationLine: 'line-through' }]}>{lang === 'hi' ? ING[i].hi : ING[i].name}</T>
+                  {have.length > 0 && !['oil', 'spice'].includes(ING[i].aisle) && (have.includes(i) && !finished.includes(i)
+                    ? <View style={[st.tag, { backgroundColor: C.tint }]}><T style={[st.tagText, { color: C.green }]}>{t('at home')}</T></View>
+                    : <View style={[st.tag, { backgroundColor: C.warnTint }]}><T style={[st.tagText, { color: C.nonveg }]}>{t('to buy')}</T></View>)}
                   <T style={{ fontFamily: F.semi, color: on ? C.sub : C.text }}>{formatQty(i, q * servings)}</T>
                 </Press>
               );
@@ -122,6 +125,8 @@ const st = StyleSheet.create({
   row: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { borderTopWidth: 1, borderColor: C.border },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
+  tag: { borderRadius: 6, paddingHorizontal: 6 },
+  tagText: { fontSize: 11, lineHeight: 16, fontFamily: F.semi },
   boxOn: { backgroundColor: C.green, borderColor: C.green },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 12 },
   stepNow: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },
