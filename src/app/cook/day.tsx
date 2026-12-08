@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { ING } from '../../data/ingredients';
@@ -10,7 +10,7 @@ import { formatQty } from '../../lib/ration';
 import { useStore } from '../../lib/store';
 import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Chip, IconBtn, Row, Screen, T, Wrap, goBack } from '../../ui/kit';
+import { Btn, Card, Chip, Icon, IconBtn, Row, Screen, T, Wrap, goBack } from '../../ui/kit';
 
 export default function CookDay() {
   const { homeId } = useLocalSearchParams<{ homeId: string }>();
@@ -41,17 +41,22 @@ export default function CookDay() {
             <Chip label={home.done[s] ? (hi ? 'हो गया ✓' : 'Done ✓') : (hi ? 'बन गया' : 'Mark done')} on={!!home.done[s]} onPress={() => send({ done: { [s]: !home.done[s] } })} />
           </Row>
           {home.menu![s].map((id) => (
-            <Card key={id}>
+            <Card key={id} label={name(id)} onPress={() => router.push({ pathname: '/cook/recipe', params: { homeId: String(home.homeId), id } })}
+              below={
+                <Row>
+                  <IconBtn name="speak" label={hi ? 'सुनें' : 'Listen'} onPress={() => speak(`${name(id)}. ${qty(id)}`, hi)} />
+                  <IconBtn name="play" label={hi ? 'वीडियो' : 'Video'} onPress={() => Linking.openURL(links[id] || `https://www.youtube.com/results?search_query=${encodeURIComponent(name(id))}`)} />
+                  <View style={{ flex: 1 }} />
+                  <Btn kind="link" title={hi ? 'बनाने का तरीका →' : 'How to make →'} onPress={() => router.push({ pathname: '/cook/recipe', params: { homeId: String(home.homeId), id } })} />
+                </Row>
+              }>
               <Row style={{ alignItems: 'flex-start' }}>
                 <Dish recipe={BY_ID[id]} size={72} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontFamily: F.hiBold, fontSize: 19, lineHeight: 28 }}>{name(id)}</T>
-                  <T v="sub" style={{ fontFamily: F.hi, lineHeight: 22 }}>{qty(id)}</T>
-                  <Row>
-                    <IconBtn name="speak" label={hi ? 'सुनें' : 'Listen'} onPress={() => speak(`${name(id)}. ${qty(id)}`, hi)} />
-                    <IconBtn name="play" label={hi ? 'वीडियो' : 'Video'} onPress={() => Linking.openURL(links[id] || `https://www.youtube.com/results?search_query=${encodeURIComponent(name(id))}`)} />
-                  </Row>
+                  <T v="sub" style={{ fontFamily: F.hi, lineHeight: 22 }} numberOfLines={2}>{qty(id)}</T>
                 </View>
+                <Icon name="next" color={C.sub} />
               </Row>
             </Card>
           ))}
