@@ -37,6 +37,7 @@ const HI: Record<string, string> = {
   'Tap a meal to change it. Hold a dish and drag it onto another meal to swap them.': 'बदलने के लिए किसी भोजन पर टैप करें। अदला-बदली के लिए डिश को दबाकर दूसरे भोजन पर खींचें।',
   'A breakfast dish stays at breakfast.': 'नाश्ते की डिश नाश्ते में ही रहेगी।', 'Only breakfast dishes go at breakfast.': 'नाश्ते में सिर्फ़ नाश्ते की डिश जाती है।',
   'That day does not allow this dish in your food choices.': 'आपकी पसंद के हिसाब से उस दिन यह डिश नहीं बनती।',
+  'Up next': 'अगला', 'Dishes from what you have in the kitchen': 'रसोई में जो है, उससे बनने वाले व्यंजन', 'g protein': 'ग्राम प्रोटीन', 'g fibre': 'ग्राम फ़ाइबर',
   'Swapped': 'बदल दिया', 'Undo': 'वापस करें', 'New week made': 'नया हफ़्ता बना',
   'Add to list': 'सूची में जोड़ें', 'Add': 'जोड़ें', 'Manage': 'बदलें',
 };

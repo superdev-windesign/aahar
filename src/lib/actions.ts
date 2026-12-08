@@ -25,3 +25,9 @@ export function menuText(day: Day, hi: boolean) {
   );
   return `${hi ? 'आज का मेनू' : "Today's menu"}\n${lines.join('\n')}`;
 }
+
+/** The meal coming up next, by the clock. */
+export const nextSlot = (): 'breakfast' | 'lunch' | 'dinner' => {
+  const h = new Date().getHours();
+  return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner';
+};

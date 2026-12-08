@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { ING } from '../data/ingredients';
 import { BY_ID } from '../data/recipes';
-import { SLOT_EN } from '../lib/actions';
+import { nextSlot, SLOT_EN } from '../lib/actions';
 import { useDishName, useT } from '../lib/i18n';
 import { cookFromHome, type Suggestion } from '../lib/pantry';
 import { allowed, isNonVeg, SLOTS, type Slot } from '../lib/planner';
@@ -11,12 +11,6 @@ import { todayIndex, useStore } from '../lib/store';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
 import { Btn, Card, Chip, Mark, Row, Screen, T, Wrap, goBack } from '../ui/kit';
-
-/** The meal coming up next, by the clock. */
-const nextSlot = (): Slot => {
-  const h = new Date().getHours();
-  return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner';
-};
 
 /** "Cook from home": dishes the family can make from what it ticked on the Ration page. */
 export default function Pantry() {
