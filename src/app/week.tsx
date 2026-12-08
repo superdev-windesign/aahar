@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { BY_ID } from '../data/recipes';
-import { SLOT_EN } from '../lib/actions';
+import { SLOT_EN, SLOT_TIME } from '../lib/actions';
+import { dishesNutrition } from '../lib/nutrition';
 import { addDays, DAYS, MONTHS, mondayOf } from '../lib/dates';
 import { cannotGo, swapMeals, type Spot } from '../lib/drag';
 import { useDishName, useT } from '../lib/i18n';
@@ -10,7 +11,7 @@ import { allowed, mealNonVeg, SLOTS, type Day } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { C, F } from '../theme';
 import { Dish } from '../ui/Dish';
-import { Btn, Card, Mark, Row, Screen, T } from '../ui/kit';
+import { Btn, Card, IconBtn, Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
 
 type El = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -37,6 +38,12 @@ export default function Week() {
   const [from, setFrom] = useState<Spot | null>(null);
   const [over, setOver] = useState<Spot | null>(null);
   const [note, setNote] = useState<{ text: string; undo?: Day[] } | null>(null);
+  const [mode, setMode] = useState<'day' | 'grid'>(add ? 'grid' : 'day');
+  const [sel, setSel] = useState(today);
+  const all = week.flatMap((d) => SLOTS.flatMap((sl) => d[sl]));
+  const weekN = dishesNutrition(all);
+  const dishes = new Set(week.flatMap((d) => SLOTS.map((sl) => d[sl][0]).filter(Boolean))).size;
+  const nonVegDays = week.filter((d) => SLOTS.some((sl) => mealNonVeg(d[sl]))).length;
   const [pos] = useState(() => new Animated.ValueXY());
   const tiles = useRef(new Map<string, El | null>()).current;
   const layer = useRef<El | null>(null);
@@ -110,7 +117,23 @@ export default function Week() {
           <Btn kind="link" title="Cancel" onPress={() => router.setParams({ add: '' })} />
         </Card>
       ) : (
-        <T v="sub">{t('Tap a meal to change it. Hold a dish and drag it onto another meal to swap them.')}</T>
+        <>
+          <View style={s.summary}>
+            {([[Math.round(weekN.kcal / 7), t('kcal a day')], [Math.round(weekN.p / 7), t('g protein a day')], [dishes, t('different dishes')], [nonVegDays, t('non-veg days')]] as const).map(([v, l]) => (
+              <View key={l} style={{ flex: 1 }}>
+                <T style={{ fontFamily: F.head, fontSize: 20, lineHeight: 26, color: '#FFFFFF' }}>{v}</T>
+                <T style={{ fontSize: 11, lineHeight: 14, color: '#C9DDCB' }}>{l}</T>
+              </View>
+            ))}
+          </View>
+          <View style={s.segment}>
+            {(['day', 'grid'] as const).map((m) => (
+              <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={[s.segBtn, mode === m && s.segOn]}>
+                <T style={{ fontFamily: F.semi, fontSize: 14, color: mode === m ? C.text : C.sub }}>{t(m === 'day' ? 'Day by day' : 'Whole week')}</T>
+              </Pressable>
+            ))}
+          </View>
+        </>
       )}
       {note && (
         <Card style={{ backgroundColor: note.undo ? C.tint : C.turmericTint, borderColor: note.undo ? C.green : C.turmeric, paddingVertical: 4 }}>
@@ -121,7 +144,74 @@ export default function Week() {
         </Card>
       )}
 
-      <View {...pan.panHandlers} style={{ gap: 8 }}>
+      {mode === 'day' && !adding && week[sel] && (() => {
+        const day = week[sel];
+        const dn = dishesNutrition(SLOTS.flatMap((sl) => day[sl]));
+        return (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+              {week.map((d, i) => {
+                const on = i === sel;
+                const date = addDays(start, i);
+                return (
+                  <Press key={i} label={DAYS[i]} role="tab" state={{ selected: on }} onPress={() => setSel(i)} style={[s.pill, on && s.pillOn]}>
+                    <T style={{ fontSize: 12, lineHeight: 16, color: on ? '#C9DDCB' : C.sub, fontFamily: F.medium }}>{DAYS[i].slice(0, 3)}</T>
+                    <T style={{ fontFamily: F.head, fontSize: 20, lineHeight: 26, color: on ? '#FFFFFF' : C.text }}>{date.getDate()}</T>
+                    <View style={{ flexDirection: 'row', gap: 3, height: 6 }}>
+                      {i === today && <View style={[s.dot, { backgroundColor: on ? '#FFFFFF' : C.green }]} />}
+                      {SLOTS.some((sl) => mealNonVeg(d[sl])) && <View style={[s.dot, { backgroundColor: C.nonveg }]} />}
+                    </View>
+                  </Press>
+                );
+              })}
+            </ScrollView>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <View>
+                <T v="h2" style={{ marginTop: 0 }}>{DAYS[sel]}{sel === today ? ` · ${t('Today')}` : ''}</T>
+                <T v="sub">{Math.round(dn.kcal)} kcal · {Math.round(dn.p)} g {t('protein')} · {Math.round(dn.fib)} g {t('fibre')}</T>
+              </View>
+              <Row style={{ gap: 0 }}>
+                <IconBtn name="back" label={t('Back')} onPress={() => setSel((sel + 6) % 7)} />
+                <IconBtn name="next" label={t('Next')} onPress={() => setSel((sel + 1) % 7)} />
+              </Row>
+            </Row>
+            {SLOTS.map((slot, k) => {
+              const meal = day[slot];
+              const main = BY_ID[meal[0]];
+              const n = dishesNutrition(meal);
+              const swap = () => router.push({ pathname: '/swap', params: { day: sel, slot } });
+              return (
+                <Rise key={`${sel}-${slot}`} i={k}>
+                  <Card label={main ? name(main) : t('Add a dish')} onPress={main ? () => router.push(`/recipe/${main.id}`) : swap}
+                    side={<IconBtn name={main ? 'swap' : 'plus'} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} color={C.green} onPress={swap} />}>
+                    <Row style={{ alignItems: 'flex-start' }}>
+                      <Dish recipe={main} size={76} />
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Row style={{ gap: 6 }}>
+                          {main && <Mark nonVeg={mealNonVeg(meal)} />}
+                          <T v="label">{t(SLOT_EN[slot])} · {SLOT_TIME[slot]}</T>
+                        </Row>
+                        <T style={{ fontFamily: F.semi, fontSize: 17, lineHeight: 22 }}>{main ? name(main) : t('Add a dish')}</T>
+                        {meal.length > 1 && (
+                          <Row style={{ gap: 4, flexWrap: 'wrap' }}>
+                            {meal.slice(1).map((id) => BY_ID[id] && (
+                              <View key={id} style={s.side}><T v="sub" style={{ fontSize: 12 }}>{name(BY_ID[id])}</T></View>
+                            ))}
+                          </Row>
+                        )}
+                        {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{main.time} min · {Math.round(n.kcal)} kcal · {Math.round(n.p)} g {t('protein')}</T>}
+                      </View>
+                    </Row>
+                  </Card>
+                </Rise>
+              );
+            })}
+          </>
+        );
+      })()}
+
+      {(mode === 'grid' || adding) && <T v="sub">{t('Tap a meal to change it. Hold a dish and drag it onto another meal to swap them.')}</T>}
+      {(mode === 'grid' || adding) && <View {...pan.panHandlers} style={{ gap: 8 }}>
         <Row style={{ gap: 6, paddingLeft: 52, paddingRight: 6 }}>
           {SLOTS.map((slot) => <T key={slot} v="label" style={{ flex: 1, fontSize: 12 }}>{t(SLOT_EN[slot])}</T>)}
         </Row>
@@ -158,9 +248,9 @@ export default function Week() {
                       isFrom && s.tileFrom, isOver && (blocked ? s.tileNo : s.tileOver)]}>
                     {main ? (
                       <>
-                        <Dish recipe={main} size={30} />
+                        <Dish recipe={main} size={46} />
                         <T numberOfLines={2} style={s.tileText}>{name(main)}</T>
-                        {meal.length > 1 && <T v="sub" style={{ fontSize: 11, lineHeight: 14 }}>+{meal.length - 1}</T>}
+                        {meal.length > 1 && <T v="sub" style={{ fontSize: 11, lineHeight: 14 }}>+{meal.length - 1} {t('sides')}</T>}
                       </>
                     ) : (
                       <T v="sub" style={{ fontSize: 12 }}>+ {t('Add a dish')}</T>
@@ -171,7 +261,7 @@ export default function Week() {
             </View>
           );
         })}
-      </View>
+      </View>}
       <Btn kind="outline" title={t('Remake week')}
         onPress={() => { const before = useStore.getState().week; generate(); setNote({ text: t('New week made'), undo: before }); }} />
     </Screen>
@@ -182,11 +272,19 @@ const s = StyleSheet.create({
   day: { flexDirection: 'row', gap: 6, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 6 },
   today: { borderColor: C.green, borderWidth: 2 },
   dayLabel: { width: 40, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  tile: { flex: 1, minHeight: 92, borderRadius: 12, padding: 6, gap: 3, backgroundColor: C.ground, borderWidth: 1, borderColor: 'transparent', userSelect: 'none' },
-  tileText: { fontFamily: F.medium, fontSize: 12, lineHeight: 15, color: C.text },
+  tile: { flex: 1, minHeight: 112, borderRadius: 12, padding: 6, gap: 4, alignItems: 'center', backgroundColor: C.ground, borderWidth: 1, borderColor: 'transparent', userSelect: 'none' },
+  tileText: { fontFamily: F.medium, fontSize: 12, lineHeight: 15, color: C.text, textAlign: 'center' },
   tileFrom: { opacity: 0.35, borderStyle: 'dashed', borderColor: C.sub },
   tileOver: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },
   tileNo: { borderColor: C.nonveg, borderWidth: 2, borderStyle: 'dashed', backgroundColor: C.warnTint },
+  summary: { flexDirection: 'row', gap: 8, backgroundColor: C.text, borderRadius: 18, padding: 16 },
+  segment: { flexDirection: 'row', backgroundColor: C.border, borderRadius: 14, padding: 4 },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: C.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  pill: { width: 56, paddingVertical: 8, borderRadius: 16, alignItems: 'center', gap: 2, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
+  pillOn: { backgroundColor: C.green, borderColor: C.green },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  side: { backgroundColor: C.ground, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
   ghost: {
     position: 'absolute', left: 0, top: 0, width: GHOST.w, height: GHOST.h, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10,
     backgroundColor: C.card, borderRadius: 14, borderWidth: 2, borderColor: C.green,
