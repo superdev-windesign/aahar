@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { ING } from '../../data/ingredients';
 import { BY_ID, METHODS } from '../../data/recipes';
 import { whatsapp } from '../../lib/actions';
@@ -11,6 +11,7 @@ import { formatQty, portions } from '../../lib/ration';
 import { useStore } from '../../lib/store';
 import { F } from '../../theme';
 import { Dish } from '../../ui/Dish';
+import { photoOf } from '../../data/photos';
 import { Btn, Card, IconBtn, Mark, Row, Screen, T } from '../../ui/kit';
 
 export default function RecipeScreen() {
@@ -29,9 +30,18 @@ export default function RecipeScreen() {
     whatsapp(`${hi ? r.hi : r.name} (${servings})\n${list}\n${video}`, cook?.phone);
   };
 
+  const photo = photoOf(r.id);
+
   return (
     <Screen back footer={<Btn title={t('Send to cook')} onPress={send} />}>
-      <View style={{ alignItems: 'center' }}><Dish recipe={r} size={170} /></View>
+      <View style={{ alignItems: 'center', gap: 4 }}>
+        <Dish recipe={r} size={200} />
+        {photo && (
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(photo.page)}>
+            <T v="sub" style={{ fontSize: 11 }}>Photo: {photo.by}, {photo.licence}, Wikimedia Commons</T>
+          </Pressable>
+        )}
+      </View>
       <Row><Mark nonVeg={isNonVeg(r)} /><T v="h1" style={{ flex: 1 }}>{name(r)}</T></Row>
       <T v="sub">{r.time} min · {r.cuisine}</T>
       {r.items.length > 0 ? (

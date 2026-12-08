@@ -1,10 +1,29 @@
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import { photoOf } from '../data/photos';
 import type { Recipe } from '../data/recipes';
 
 const BITS: [number, number][] = [[34, 38], [52, 30], [66, 42], [44, 48], [60, 56], [30, 56], [46, 66], [66, 68], [54, 76]];
 
-/** Drawn plate standing in for a photo. */
+/**
+ * A dish picture: the real photo where we have one, round like a plate.
+ * The drawn plate sits underneath, so it shows while the photo loads, offline, or if it fails.
+ */
 export function Dish({ recipe, size }: { recipe?: Recipe; size: number }) {
+  const photo = photoOf(recipe?.id);
+  if (!photo) return <Plate recipe={recipe} size={size} />;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Plate recipe={recipe} size={size} />
+      <Image source={{ uri: photo.uri }} cachePolicy="disk" transition={200} contentFit="cover" accessibilityIgnoresInvertColors
+        style={{ position: 'absolute', inset: 0, width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(2, size / 40), borderColor: '#FFFFFF' }} />
+    </View>
+  );
+}
+
+/** Drawn plate standing in for a photo. */
+function Plate({ recipe, size }: { recipe?: Recipe; size: number }) {
   const base = recipe?.base ?? '#E2E7DA';
   const kind = recipe?.kind;
   return (
