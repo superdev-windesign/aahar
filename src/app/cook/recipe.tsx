@@ -17,7 +17,6 @@ export default function CookRecipe() {
   const { homes, hi } = useCookData();
   const links = useStore((s) => s.links);
   const [step, setStep] = useState(0);
-  const [got, setGot] = useState<string[]>([]);
   const r = BY_ID[id];
   const home = homes.find((h) => h.homeId === Number(homeId ?? 0));
   if (!r) return <Screen back><T v="sub">{hi ? 'यह डिश नहीं मिली।' : 'Dish not found.'}</T></Screen>;
@@ -53,23 +52,15 @@ export default function CookRecipe() {
         </Press>
       </Row>
 
-      <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
-        <T v="h2" style={{ fontFamily: hi ? F.hiBold : F.headSemi, marginTop: 0 }}>{hi ? 'सामान' : 'What you need'}</T>
-        <T v="sub">{got.length}/{r.items.length}</T>
-      </Row>
-      <T v="sub" style={{ fontFamily: font }}>{hi ? 'निकालते जाएँ और टिक करें।' : 'Tick each one as you take it out.'}</T>
+      <T v="h2" style={{ fontFamily: hi ? F.hiBold : F.headSemi, marginTop: 8 }}>{hi ? 'सामान' : 'What you need'}</T>
       <Card style={{ paddingVertical: 2, gap: 0 }}>
-        {r.items.map(([i, q], n) => {
-          const on = got.includes(i);
-          return (
-            <Press key={i} role="checkbox" state={{ checked: on }} onPress={() => setGot(on ? got.filter((x) => x !== i) : [...got, i])}
-              style={[s.row, n > 0 && s.line]}>
-              <View style={[s.box, on && s.boxOn]}>{on && <Icon name="check" size={16} color="#FFFFFF" />}</View>
-              <T style={[{ flex: 1, fontFamily: font, fontSize: 17, lineHeight: 26 }, on && { color: C.sub, textDecorationLine: 'line-through' }]}>{ing(i)}</T>
-              <T style={{ fontFamily: F.semi, fontSize: 16 }}>{formatQty(i, q * people)}</T>
-            </Press>
-          );
-        })}
+        {r.items.map(([i, q], n) => (
+          <Row key={i} style={[s.row, n > 0 && s.line]}>
+            <View style={s.dot} />
+            <T style={{ flex: 1, fontFamily: font, fontSize: 17, lineHeight: 26 }}>{ing(i)}</T>
+            <T style={{ fontFamily: F.semi, fontSize: 16 }}>{formatQty(i, q * people)}</T>
+          </Row>
+        ))}
       </Card>
 
       {steps.length > 0 && (
@@ -79,14 +70,16 @@ export default function CookRecipe() {
           {steps.map((text, i) => {
             const isDone = i < step, now = i === step;
             return (
-              <Press key={text} onPress={() => setStep(isDone ? i : i + 1)} style={[s.step, now && s.stepNow, isDone && { opacity: 0.55 }]}
+              <View key={text} style={[s.step, now && s.stepNow, isDone && { opacity: 0.55 }]}>
+              <Press onPress={() => setStep(isDone ? i : i + 1)} style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}
                 label={`${hi ? 'चरण' : 'Step'} ${i + 1}`}>
                 <View style={[s.num, (isDone || now) && { backgroundColor: C.green, borderColor: C.green }]}>
                   {isDone ? <Icon name="check" size={18} color="#FFFFFF" /> : <T style={{ fontFamily: F.semi, color: now ? '#FFFFFF' : C.sub }}>{i + 1}</T>}
                 </View>
                 <T style={{ flex: 1, fontFamily: now ? (hi ? F.hiBold : F.semi) : font, fontSize: now ? 19 : 16, lineHeight: now ? 28 : 24 }}>{text}</T>
-                {now && <IconBtn name="speak" label={hi ? 'सुनें' : 'Listen'} color={C.green} onPress={() => say(text)} />}
               </Press>
+                {now && <IconBtn name="speak" label={hi ? 'सुनें' : 'Listen'} color={C.green} onPress={() => say(text)} />}
+              </View>
             );
           })}
           {done && (
@@ -109,6 +102,7 @@ const s = StyleSheet.create({
   actionText: { fontFamily: F.semi, color: C.green },
   row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { borderTopWidth: 1, borderColor: C.border },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.green },
   box: { width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.green, borderColor: C.green },
   bar: { height: 8, borderRadius: 4, backgroundColor: C.border, overflow: 'hidden' },
