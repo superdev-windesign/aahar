@@ -107,7 +107,7 @@ export default function Week() {
       overlay={
         <View ref={(v) => { layer.current = v as unknown as El; }} pointerEvents="none" style={StyleSheet.absoluteFill}>
           {from && dragged.length > 0 && (
-            <Animated.View style={[s.ghost, { transform: pos.getTranslateTransform() }]}>
+            <Animated.View style={[s.ghost, { transform: [...pos.getTranslateTransform(), { rotate: '-3deg' }, { scale: 1.05 }] }]}>
               <Dish recipe={BY_ID[dragged[0]]} size={36} />
               <T numberOfLines={2} style={s.ghostText}>{name(BY_ID[dragged[0]])}</T>
             </Animated.View>
@@ -198,7 +198,15 @@ export default function Week() {
         );
       })()}
 
-      {(mode === 'grid' || adding) && <T v="sub">{t('Tap a meal to change it. Hold a dish and drag it onto another meal to swap them.')}</T>}
+      {(mode === 'grid' || adding) && !adding && (
+        <View style={[s.coach, from && s.coachOn]}>
+          <View style={s.coachIcon}><T style={{ fontSize: 20 }}>{from ? '👆' : '✋'}</T></View>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: F.semi, color: from ? '#FFFFFF' : C.text }}>{from ? t('Now drop it on another meal') : t('Hold a dish, then drag to swap')}</T>
+            <T v="sub" style={from ? { color: '#E6F0E8' } : undefined}>{from ? t('Green means it fits. Orange means it cannot go there.') : t('Tap a meal to change it.')}</T>
+          </View>
+        </View>
+      )}
       {(mode === 'grid' || adding) && <View {...pan.panHandlers} style={{ gap: 8 }}>
         <Row style={{ gap: 6, paddingLeft: 52, paddingRight: 6 }}>
           {SLOTS.map((slot) => <T key={slot} v="label" style={{ flex: 1, fontSize: 12 }}>{t(SLOT_EN[slot])}</T>)}
@@ -239,6 +247,7 @@ export default function Week() {
                       isFrom && s.tileFrom, isOver && (blocked ? s.tileNo : s.tileOver)]}>
                     {main ? (
                       <>
+                        {!adding && <View style={s.grip}>{[0, 1, 2].map((g) => <View key={g} style={s.gripDot} />)}</View>}
                         <Dish recipe={main} size={46} />
                         <T numberOfLines={2} style={s.tileText}>{name(main)}</T>
                         {meal.length > 1 && <T v="sub" style={{ fontSize: 11, lineHeight: 14 }}>+{meal.length - 1} {t('sides')}</T>}
@@ -272,6 +281,11 @@ const s = StyleSheet.create({
   pillOn: { backgroundColor: C.green, borderColor: C.green },
   dot: { width: 6, height: 6, borderRadius: 3 },
   side: { backgroundColor: C.ground, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  coach: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: R.lg, backgroundColor: C.tint, borderWidth: 1, borderColor: '#CFE3D3' },
+  coachOn: { backgroundColor: C.green, borderColor: C.green },
+  coachIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  grip: { position: 'absolute', top: 4, right: 4, gap: 2 },
+  gripDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: C.chipBorder },
   ghost: {
     position: 'absolute', left: 0, top: 0, width: GHOST.w, height: GHOST.h, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10,
     backgroundColor: C.card, borderRadius: 14, borderWidth: 2, borderColor: C.green,
