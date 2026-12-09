@@ -37,7 +37,7 @@ export function Toaster() {
   }, [msg, y]);
   if (!msg) return null;
   return (
-    <View pointerEvents="box-none" style={[s.wrap, { bottom: inset.bottom + 84 }]}>
+    <View pointerEvents="box-none" style={[s.wrap, { bottom: inset.bottom + 96 }]}>
       <Animated.View accessibilityLiveRegion="polite" accessibilityRole="alert" style={[s.box, { transform: [{ translateY: y }] }]}>
         <View style={[s.dot, { backgroundColor: msg.tone === 'good' ? C.green : C.turmeric }]} />
         <T style={{ flex: 1, color: '#FFFFFF', fontSize: 14, lineHeight: 20 }}>{msg.text}</T>

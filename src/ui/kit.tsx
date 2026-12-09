@@ -230,20 +230,36 @@ const TABS: { path: '/today' | '/week' | '/feed' | '/ration' | '/home'; label: s
   { path: '/feed', label: 'Feed', icon: 'feed' }, { path: '/ration', label: 'Ration', icon: 'ration' },
   { path: '/home', label: 'My home', icon: 'home' },
 ];
+// Each page draws its own tab bar, so remember where the highlight was to slide it from there.
+let lastTab = 0;
+
+/** Floating dark tab bar; a light pill slides to the open tab. */
 function TabBar() {
   const path = usePathname();
   const t = useT();
+  const at = Math.max(0, TABS.findIndex((tab) => tab.path === path));
+  const [w, setW] = useState(0);
+  const [x] = useState(() => new Animated.Value(lastTab));
+  useEffect(() => {
+    Animated.spring(x, { toValue: at, useNativeDriver: true, friction: 9, tension: 80 }).start();
+    lastTab = at;
+  }, [at, x]);
+  const slot = w / TABS.length;
   return (
-    <View style={styles.tabs}>
-      {TABS.map((tab) => {
-        const color = path === tab.path ? C.green : C.sub;
-        return (
-          <Pressable key={tab.path} accessibilityRole="tab" accessibilityState={{ selected: path === tab.path }} onPress={() => router.replace(tab.path)} style={styles.tab}>
-            <Icon name={tab.icon} color={color} />
-            <Text style={[styles.tabText, { color }]}>{t(tab.label)}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={styles.tabWrap}>
+      <View style={styles.tabs} onLayout={(e) => setW(e.nativeEvent.layout.width - 12)}>
+        {w > 0 && <Animated.View style={[styles.tabPill, { width: slot, transform: [{ translateX: Animated.multiply(x, slot) }] }]} />}
+        {TABS.map((tab, i) => {
+          const on = i === at;
+          return (
+            <Pressable key={tab.path} accessibilityRole="tab" accessibilityLabel={t(tab.label)} accessibilityState={{ selected: on }}
+              onPress={() => { if (!on) { haptic.select(); router.replace(tab.path); } }} style={styles.tab}>
+              <Icon name={tab.icon} size={22} color={on ? C.text : '#A9BDAE'} />
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.tabText, { color: on ? C.text : '#A9BDAE' }, on && { fontFamily: F.semi }]}>{t(tab.label)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -298,7 +314,9 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: F.body, fontSize: 11, lineHeight: 14, color: ON_DARK.sub },
   tag: { alignSelf: 'flex-start', borderRadius: R.sm - 2, paddingHorizontal: 7, paddingVertical: 1 },
   tagText: { fontFamily: F.semi, fontSize: 11, lineHeight: 16 },
-  tabs: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.border, backgroundColor: C.card },
-  tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  tabText: { fontFamily: F.medium, fontSize: 11 },
+  tabWrap: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4 },
+  tabs: { flexDirection: 'row', padding: 6, borderRadius: 30, borderCurve: 'continuous', backgroundColor: C.text, ...LIFT, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  tabPill: { position: 'absolute', top: 6, bottom: 6, left: 6, borderRadius: 24, borderCurve: 'continuous', backgroundColor: '#FFFFFF' },
+  tab: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabText: { fontFamily: F.medium, fontSize: 11, lineHeight: 16 },
 });
