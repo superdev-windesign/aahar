@@ -63,6 +63,10 @@ const P: Record<string, [string, boolean, string, string]> = {
   mushroom: ['d/d1/Mushroom_Masala_by_Dr._Raju_Kasambe_IMG_20190701_%289%29.jpg', true, 'Dr. Raju Kasambe', 'CC BY-SA 4.0'],
   sprouts: ['4/4f/Sprouted_Moong_Salad.JPG', true, 'Abhijit Patil', 'CC BY-SA 4.0'],
   beansabzi: ['4/46/Beans_poriyal.JPG', true, 'Nithyasrm', 'CC BY-SA 4.0'],
+  jeerarice: ['c/c6/Jeera_Rice_%28only%29.jpg', true, 'JVRKPRASAD', 'CC BY-SA 4.0'],
+  masoordal: ['8/82/Kulfa_Aur_Lal_Masoor_Ki_Dal.JPG', true, 'Miansari66', 'CC0'],
+  bajrakhichdi: ['5/58/Kodo_millet_khichdi.jpg', true, 'Medhi jyoti', 'CC BY-SA 4.0'],
+  sheera: ['4/44/Suji_Halwa.JPG', true, 'Dharitis', 'CC BY-SA 4.0'],
 };
 
 const BASE = 'https://upload.wikimedia.org/wikipedia/commons/';
