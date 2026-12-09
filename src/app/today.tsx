@@ -13,10 +13,10 @@ import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { toast } from '../ui/Toast';
 import { haptic } from '../lib/haptics';
-import { C, F, R } from '../theme';
-import { Dish } from '../ui/Dish';
+import { C, F, ON_DARK, R } from '../theme';
+import { Dish, DishPhoto } from '../ui/Dish';
 import { Need } from '../ui/Need';
-import { Btn, Card, Empty, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, T, Tag } from '../ui/kit';
+import { Btn, Card, Empty, Hero, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, Section, T, Tag } from '../ui/kit';
 
 export default function Today() {
   const t = useT();
@@ -40,6 +40,9 @@ export default function Today() {
   const next = nextSlot();
   const filled = SLOTS.filter((sl) => day[sl].length);
   const cooked = filled.filter((sl) => done[`${date}:${sl}`]).length;
+  const allDone = filled.length > 0 && cooked === filled.length;
+  const hour = new Date().getHours();
+  const greet = t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
   const toggleDone = (sl: string) => {
     const now = !done[`${date}:${sl}`];
     if (now) haptic.done(); else haptic.tap();
@@ -56,20 +59,24 @@ export default function Today() {
         </Card>
       )}
       <Rise>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Ring value={filled.length ? cooked / filled.length : 0} size={68}>
-            <T style={{ fontFamily: F.semi, fontSize: 18 }}>{cooked}/{filled.length}</T>
-          </Ring>
-          <View style={{ flex: 1, gap: 2 }}>
-            <T style={{ fontFamily: F.semi }}>{cooked === filled.length && filled.length ? t('All meals done today') : `${t('Up next')}: ${t(SLOT_EN[next])}`}</T>
-            <T v="sub">{t('Tick a meal once it is cooked.')}</T>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden', marginTop: 4 }}>
+        <Hero style={{ gap: 16 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T style={{ color: ON_DARK.sub, fontSize: 13, lineHeight: 18 }}>{greet}</T>
+            <T style={{ fontFamily: F.head, fontSize: 22, lineHeight: 28, color: '#FFFFFF' }}>
+              {allDone ? t('All meals done today') : `${t('Up next')}: ${t(SLOT_EN[next])}`}
+            </T>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: ON_DARK.track, overflow: 'hidden', marginTop: 6 }}>
               <View style={{ height: 6, width: `${Math.min(100, (total.kcal / 2000) * 100)}%`, backgroundColor: C.turmeric }} />
             </View>
-            <T v="sub" style={{ fontSize: 12 }}>{Math.round(total.kcal)} kcal {t('planned per adult')}</T>
+            <T style={{ color: ON_DARK.sub, fontSize: 12, lineHeight: 16 }}>{Math.round(total.kcal)} kcal · {Math.round(total.p)} g {t('protein')} {t('planned per adult')}</T>
           </View>
-        </Card>
+          <Ring value={filled.length ? cooked / filled.length : 0} size={76} stroke={8} color={C.turmeric} track={ON_DARK.track}>
+            <T style={{ fontFamily: F.head, fontSize: 18, lineHeight: 22, color: '#FFFFFF' }}>{cooked}/{filled.length}</T>
+            <T style={{ fontSize: 10, lineHeight: 12, color: ON_DARK.sub }}>{t('cooked')}</T>
+          </Ring>
+        </Hero>
       </Rise>
+      <Section title={t("Today's meals")} right={`${cooked} ${t('of')} ${filled.length} ${t('cooked')}`} />
       {SLOTS.map((slot, si) => {
         const meal = day[slot];
         const main = BY_ID[meal[0]];
@@ -92,8 +99,13 @@ export default function Today() {
                 <IconBtn name={main ? 'swap' : 'plus'} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} color={C.green} onPress={swap} />
               </View>
             }>
+            {isNext && !isDone && main && (
+              <View style={{ borderRadius: R.md, overflow: 'hidden', marginBottom: 4 }}>
+                <DishPhoto recipe={main} height={150} />
+              </View>
+            )}
             <Row style={{ alignItems: 'flex-start' }}>
-              <Dish recipe={main} size={isNext ? 72 : 60} />
+              {!(isNext && !isDone && main) && <Dish recipe={main} size={60} />}
               <View style={{ flex: 1, gap: 4 }}>
                 <Row style={{ gap: 6 }}>
                   {main && <Mark nonVeg={mealNonVeg(meal)} />}
@@ -120,16 +132,6 @@ export default function Today() {
           </Rise>
         );
       })}
-      <Card onPress={() => router.push('/pantry')} style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
-        <Row>
-          <Icon name="ration" color={C.turmericText} />
-          <View style={{ flex: 1 }}>
-            <T style={{ fontFamily: F.semi, color: C.turmericText }}>{t('What can I cook from home?')}</T>
-            <T v="sub" style={{ color: C.turmericText }}>{t('Dishes from what you have in the kitchen')}</T>
-          </View>
-          <Icon name="next" color={C.turmericText} />
-        </Row>
-      </Card>
 
       {cook ? (() => {
         const seen = cookSeen === date;
@@ -174,6 +176,17 @@ export default function Today() {
         </Card>
       )}
 
+      <Section title={t('More for today')} />
+      <Card onPress={() => router.push('/pantry')} style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
+        <Row>
+          <Icon name="ration" color={C.turmericText} />
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: F.semi, color: C.turmericText }}>{t('What can I cook from home?')}</T>
+            <T v="sub" style={{ color: C.turmericText }}>{t('Dishes from what you have in the kitchen')}</T>
+          </View>
+          <Icon name="next" color={C.turmericText} />
+        </Row>
+      </Card>
       <Card label={t('Health this week')} onPress={() => router.push('/health')} style={{ backgroundColor: C.text, borderColor: C.text }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="label" style={{ color: '#C9DDCB' }}>{t('Per adult today')}</T>
