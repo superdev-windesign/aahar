@@ -255,7 +255,7 @@ export function Screen({ children, title, kicker, back, tabs, footer, overlay, s
   const t = useT();
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView scrollEnabled={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView scrollEnabled={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {back && <View style={{ marginLeft: -10 }}><IconBtn name="back" label={t('Back')} onPress={goBack} /></View>}
         {kicker ? <T v="label">{kicker}</T> : null}
         {title ? <T v="h1">{title}</T> : null}
