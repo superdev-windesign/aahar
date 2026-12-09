@@ -17,7 +17,7 @@ const ICONS = {
   sparkle: P.Sparkle, bolt: P.Lightning, strong: P.Barbell, grain: P.Grains, star: P.Star, grab: P.HandGrabbing, point: P.HandPointing,
   veg: P.Carrot, egg: P.Egg, meat: P.Fire, pray: P.HandsPraying, leaf: P.Leaf, family: P.Users, warn: P.Warning,
   dairy: P.Drop, jar: P.Jar, spice: P.Pepper, dal: P.BowlFood, plate: P.ForkKnife, cart: P.ShoppingCart, chef: P.ChefHat,
-  calendar: P.CalendarCheck, lang: P.Translate, done: P.SealCheck, house: P.HouseLine,
+  calendar: P.CalendarCheck, lang: P.Translate, fruit: P.OrangeSlice, nut: P.Acorn, pulse: P.Heartbeat, done: P.SealCheck, house: P.HouseLine,
 };
 export type IconName = keyof typeof ICONS;
 export type IconWeight = 'regular' | 'bold' | 'fill' | 'duotone';
