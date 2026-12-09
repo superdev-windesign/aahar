@@ -51,7 +51,18 @@ export default function Layout() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ground } }} />
+      {/* Tabs cross-fade; dishes rise up from below; pickers come up as sheets. No sideways slide. */}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ground }, animation: 'fade', animationDuration: 220 }}>
+        <Stack.Screen name="recipe/[id]" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="cook/recipe" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="cook/day" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="occasion" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="health" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="pantry" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="swap" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical', animationDuration: 340 }} />
+        <Stack.Screen name="add-dish" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical', animationDuration: 340 }} />
+        <Stack.Screen name="language" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical', animationDuration: 340 }} />
+      </Stack>
       <Toaster />
     </>
   );
