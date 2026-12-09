@@ -10,10 +10,10 @@ import { haptic } from '../lib/haptics';
 import { useStore } from '../lib/store';
 import { clearFinished } from '../lib/sync';
 import { C, F, ON_DARK, R } from '../theme';
-import { Btn, Card, Empty, Hero, Icon, Press, Ring, Row, Screen, Segment, T, Tag } from '../ui/kit';
+import { Btn, Card, Empty, Hero, Icon, Press, Ring, Row, Screen, Segment, T, Tag, Badge, type IconName } from '../ui/kit';
 
 type Item = RationItem & { monthly: boolean };
-const EMOJI: Record<string, string> = { finished: '⚠️', veg: '🥬', dairy: '🥛', meat: '🍗', grain: '🌾', dal: '🫘', oil: '🫙', spice: '🧂' };
+const AISLE_ICON: Record<string, IconName> = { finished: 'warn', veg: 'veg', dairy: 'dairy', meat: 'meat', grain: 'grain', dal: 'dal', oil: 'jar', spice: 'spice' };
 
 /**
  * One shopping list, made from this week's menu and kept up to date by it.
@@ -83,7 +83,7 @@ export default function Ration() {
         <View key={g} style={{ gap: 4 }}>
           <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
             <Row style={{ gap: 8 }}>
-              <View style={[s.emoji, g === 'finished' && { backgroundColor: C.warnTint }]}><T style={{ fontSize: 16 }}>{EMOJI[g] ?? '•'}</T></View>
+              <Badge name={AISLE_ICON[g] ?? 'basket'} size={32} color={g === 'finished' ? C.nonveg : C.green} bg={g === 'finished' ? C.warnTint : C.tint} />
               <T style={{ fontFamily: F.semi }}>{g === 'finished' ? t('Finished at home') : t(AISLE_LABEL[g as keyof typeof AISLE_LABEL])}</T>
               <T v="sub">{part.length}</T>
             </Row>
@@ -110,7 +110,7 @@ export default function Ration() {
           <View style={{ flex: 1, gap: 2 }}>
             <T style={{ fontFamily: F.head, fontSize: 22, lineHeight: 28, color: '#FFFFFF' }}>{items.length - allHome} {t('to buy')}</T>
             <T style={{ color: ON_DARK.sub, fontSize: 13, lineHeight: 18 }}>{allHome} {t('of')} {items.length} {t('already at home')}</T>
-            <T style={{ color: ON_DARK.sub, fontSize: 12, lineHeight: 16 }}>✦ {t('Updates by itself from your menu')}</T>
+            <Row style={{ gap: 4 }}><Icon name="sparkle" size={13} color={C.turmeric} weight="fill" /><T style={{ color: ON_DARK.sub, fontSize: 12, lineHeight: 16 }}>{t('Updates by itself from your menu')}</T></Row>
           </View>
         </Hero>
       )}
@@ -122,7 +122,7 @@ export default function Ration() {
             return (
               <Press key={k} role="tab" state={{ selected: on }} onPress={() => { if (tab !== k) haptic.select(); setTab(k); }}
                 style={[s.tab, on && (k === 'buy' ? s.tabBuy : s.tabHome)]}>
-                <T style={{ fontSize: 20 }}>{k === 'buy' ? '🛒' : '🏠'}</T>
+                <Icon name={k === 'buy' ? 'cart' : 'house'} size={24} color={on ? '#FFFFFF' : k === 'buy' ? C.nonveg : C.green} weight={on ? 'fill' : 'duotone'} />
                 <T style={{ fontFamily: F.semi, color: on ? '#FFFFFF' : C.text }}>{t(k === 'buy' ? 'Buy list' : 'Available at home')}</T>
                 <T style={{ fontSize: 12, lineHeight: 16, color: on ? '#E6F0E8' : C.sub }}>{n} {t('items')}</T>
               </Press>
@@ -132,14 +132,14 @@ export default function Ration() {
       )}
 
       {!items.length ? (
-        <Empty emoji="🛒" title={t('No menu yet')} hint={t('Make your week first, and the list will fill in.')} action={t('Open Week')} onAction={() => router.replace('/week')} />
+        <Empty icon="cart" title={t('No menu yet')} hint={t('Make your week first, and the list will fill in.')} action={t('Open Week')} onAction={() => router.replace('/week')} />
       ) : tab === 'buy' ? (
         <>
           <Segment value={only} onChange={setOnly}
             options={(['all', 'fresh', 'monthly'] as const).map((k) => [k, `${t(k === 'all' ? 'All' : k === 'fresh' ? 'This week' : 'Monthly')} · ${items.filter((i) => k === 'all' || (k === 'monthly') === i.monthly).filter((i) => !atHome(i)).length}`])} />
           {buy.length === 0 ? (
             <Card style={{ backgroundColor: C.tint, borderColor: C.green, alignItems: 'center' }}>
-              <T style={{ fontSize: 28 }}>✓</T>
+              <Badge name="done" size={52} color={C.green} bg="#FFFFFF" />
               <T style={{ fontFamily: F.semi }}>{t('Nothing left to buy here')}</T>
             </Card>
           ) : (
@@ -150,12 +150,12 @@ export default function Ration() {
           )}
         </>
       ) : home.length === 0 ? (
-        <Empty emoji="🏠" title={t('Nothing marked at home yet')} hint={t('Tick items on the Buy list as you buy them, or if you already have them.')} action={t('Open Buy list')} onAction={() => setTab('buy')} />
+        <Empty icon="house" title={t('Nothing marked at home yet')} hint={t('Tick items on the Buy list as you buy them, or if you already have them.')} action={t('Open Buy list')} onAction={() => setTab('buy')} />
       ) : (
         <>
           <Card onPress={() => router.push('/pantry')} style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
             <Row>
-              <T style={{ fontSize: 22 }}>🍳</T>
+              <Badge name="pot" color={C.turmericText} bg="#FFFFFF" />
               <View style={{ flex: 1 }}>
                 <T style={{ fontFamily: F.semi, color: C.turmericText }}>{t('What can I cook from home?')}</T>
                 <T v="sub" style={{ color: C.turmericText }}>{t('Dishes from what you have in the kitchen')}</T>

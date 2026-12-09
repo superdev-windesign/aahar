@@ -17,7 +17,7 @@ export default function Language() {
   return (
     <Screen back title={t('Language')}>
       <Field label="Search" value={q} onChangeText={setQ} placeholder="Search" />
-      {!LANGS.some(([, own, en]) => (own + en).toLowerCase().includes(q.toLowerCase())) && <Empty emoji="🗣️" title={`No language called "${q}"`} action="Clear search" onAction={() => setQ('')} />}
+      {!LANGS.some(([, own, en]) => (own + en).toLowerCase().includes(q.toLowerCase())) && <Empty icon="lang" title={`No language called "${q}"`} action="Clear search" onAction={() => setQ('')} />}
       {LANGS.filter(([, own, en]) => (own + en).toLowerCase().includes(q.toLowerCase())).map(([id, own, en]) => {
         const ready = id === 'en' || id === 'hi';
         return (

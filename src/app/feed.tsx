@@ -10,11 +10,11 @@ import { allowed, isNonVeg } from '../lib/planner';
 import { useStore } from '../lib/store';
 import { C, F, LIFT, R } from '../theme';
 import { DishPhoto } from '../ui/Dish';
-import { Empty, Icon, Mark, Press, Rise, Row, Screen, T } from '../ui/kit';
+import { Empty, Icon, Mark, Press, Rise, Row, Screen, T, type IconName } from '../ui/kit';
 
-const FILTERS: [string, string, (r: Recipe) => boolean][] = [
-  ['For you', '✨', () => true], ['High protein', '💪', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', '⚡', (r) => r.time <= 20],
-  ['Millets', '🌾', (r) => r.items.some(([i]) => i === 'bajra' || i === 'jowar')],
+const FILTERS: [string, IconName, (r: Recipe) => boolean][] = [
+  ['For you', 'sparkle', () => true], ['High protein', 'strong', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', 'bolt', (r) => r.time <= 20],
+  ['Millets', 'grain', (r) => r.items.some(([i]) => i === 'bajra' || i === 'jowar')],
 ];
 
 export default function Feed() {
@@ -60,7 +60,7 @@ export default function Feed() {
   );
 
   const addBtn = (r: Recipe, light = false) => inWeek.has(r.id)
-    ? <View style={[st.added, light && { backgroundColor: 'rgba(255,255,255,0.9)' }]}><T style={{ color: C.green, fontFamily: F.semi, fontSize: 12 }}>✓ {t('In your week')}</T></View>
+    ? <View style={[st.added, light && { backgroundColor: 'rgba(255,255,255,0.9)' }]}><Row style={{ gap: 4 }}><Icon name="check" size={14} color={C.green} weight="bold" /><T style={{ color: C.green, fontFamily: F.semi, fontSize: 12 }}>{t('In your week')}</T></Row></View>
     : <Press onPress={() => { haptic.tap(); add(r); }} label={`${t('Add to my week')}: ${name(r)}`} style={[st.add, light && st.addLight]}>
         <T style={{ color: light ? C.text : '#FFFFFF', fontFamily: F.semi, fontSize: 13 }}>+ {t('Add to week')}</T>
       </Press>;
@@ -75,7 +75,7 @@ export default function Feed() {
             autoCapitalize="none" clearButtonMode="never" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
             maxFontSizeMultiplier={1.4} style={st.input} />
           {q ? <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => setQ('')} style={st.clear}>
-            <View style={st.clearDot}><T style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 14 }}>✕</T></View>
+            <View style={st.clearDot}><Icon name="close" size={11} color="#FFFFFF" weight="bold" /></View>
           </Pressable> : null}
         </View>
         {(focus || q) ? <Pressable accessibilityRole="button" onPress={() => { setQ(''); Keyboard.dismiss(); }} style={st.cancel}>
@@ -84,7 +84,7 @@ export default function Feed() {
       </Row>
       {words.length > 0 ? <>
         <T v="sub">{found.length} {t(found.length === 1 ? 'dish found' : 'dishes found')}</T>
-        {found.length === 0 && <Empty emoji="🔍" title={`${t('No dish matches')} "${q.trim()}"`} hint={t('Try a dish name like poha, or an ingredient like paneer.')} action={t('Clear search')} onAction={() => setQ('')} />}
+        {found.length === 0 && <Empty icon="search" title={`${t('No dish matches')} "${q.trim()}"`} hint={t('Try a dish name like poha, or an ingredient like paneer.')} action={t('Clear search')} onAction={() => setQ('')} />}
         {found.map(row)}
       </> : <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
@@ -92,14 +92,14 @@ export default function Feed() {
           const on = filter === l;
           return (
             <Press key={l} role="tab" state={{ selected: on }} onPress={() => pickFilter(l)} style={[st.chip, on && st.chipOn]}>
-              <T style={{ fontSize: 15 }}>{e}</T>
+              <Icon name={e} size={18} color={on ? C.turmeric : C.green} weight={on ? 'fill' : 'duotone'} />
               <T style={{ fontFamily: F.semi, fontSize: 14, color: on ? '#FFFFFF' : C.text }}>{t(l)}</T>
             </Press>
           );
         })}
       </ScrollView>
 
-      {!hero && <Empty emoji="🔍" title={t('Nothing matches this filter with your food choices.')} action={t('Show all')} onAction={() => pickFilter('For you')} />}
+      {!hero && <Empty icon="search" title={t('Nothing matches this filter with your food choices.')} action={t('Show all')} onAction={() => pickFilter('For you')} />}
 
       {hero && (
         <Rise>
@@ -108,7 +108,7 @@ export default function Feed() {
               <DishPhoto recipe={hero} height={260} />
               <View style={st.shade} />
               <View style={st.heroText}>
-                <View style={st.badge}><T style={{ fontFamily: F.semi, fontSize: 11, color: C.green, letterSpacing: 0.5 }}>★ {t('Pick of the week').toUpperCase()}</T></View>
+                <View style={[st.badge, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}><Icon name="star" size={12} color={C.green} weight="fill" /><T style={{ fontFamily: F.semi, fontSize: 11, color: C.green, letterSpacing: 0.5 }}>{t('Pick of the week').toUpperCase()}</T></View>
                 <T style={{ fontFamily: F.head, fontSize: 28, lineHeight: 34, color: '#FFFFFF' }}>{name(hero)}</T>
                 <T style={{ color: '#F1F3F1', fontSize: 13, lineHeight: 18, textTransform: 'capitalize' }}>{hero.cuisine} · {stats(hero)}</T>
               </View>
@@ -121,7 +121,7 @@ export default function Feed() {
       {filter === 'For you' && quick.length > 0 && (
         <>
           <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
-            <T v="h2" style={{ marginTop: 0 }}>⚡ {t('Quick, under 20 min')}</T>
+            <Row style={{ gap: 8 }}><Icon name="bolt" size={22} color={C.turmeric} weight="fill" /><T v="h2" style={{ marginTop: 0 }}>{t('Quick, under 20 min')}</T></Row>
           </Row>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={162} decelerationRate="fast" style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
             {quick.map((r) => (

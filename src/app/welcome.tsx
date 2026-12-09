@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { BY_ID } from '../data/recipes';
 import { online } from '../lib/api';
 import { googleReady, useGoogleSignIn } from '../lib/google';
@@ -7,7 +7,7 @@ import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { C } from '../theme';
 import { Dish } from '../ui/Dish';
-import { Btn, Card, Chip, Rise, Row, Screen, T } from '../ui/kit';
+import { Btn, Card, Chip, Rise, Row, Screen, T, Badge } from '../ui/kit';
 
 export default function Welcome() {
   const t = useT();
@@ -34,8 +34,8 @@ export default function Welcome() {
       <Rise i={2}><T v="sub">{t('Your family sets its food choices once. Your cook sees the menu in her language.')}</T></Rise>
       <Rise i={3}>
         <Card style={{ gap: 10 }}>
-          {([['📅', t('A full week of meals, made for your family')], ['🛒', t('Shopping list that fills in by itself')], ['👩‍🍳', t('Your cook gets the menu and recipes in Hindi')]] as const).map(([e, line]) => (
-            <Row key={e}><View style={st.feat}><T style={{ fontSize: 18 }}>{e}</T></View><T style={{ flex: 1 }}>{line}</T></Row>
+          {([['calendar', t('A full week of meals, made for your family')], ['cart', t('Shopping list that fills in by itself')], ['chef', t('Your cook gets the menu and recipes in Hindi')]] as const).map(([e, line]) => (
+            <Row key={e}><Badge name={e} /><T style={{ flex: 1 }}>{line}</T></Row>
           ))}
         </Card>
       </Rise>
@@ -55,6 +55,3 @@ export default function Welcome() {
   );
 }
 
-const st = StyleSheet.create({
-  feat: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },
-});

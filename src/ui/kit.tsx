@@ -5,20 +5,33 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useT } from '../lib/i18n';
 import { haptic } from '../lib/haptics';
+import * as P from 'phosphor-react-native';
 import { C, F, LIFT, ON_DARK, R } from '../theme';
 
+// Phosphor icons: one consistent, rounded family. Names here are what the app asks for.
 const ICONS = {
-  back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4', swap: 'M4 8h13l-3-3M20 16H7l3 3', check: 'M5 13l4 4L19 7', speak: 'M4 10v4h4l5 4V6l-5 4zM17 9c1.5 1.7 1.5 4.3 0 6', play: 'M8 6l10 6-10 6z',
-  today: 'M4 11l8-7 8 7v9H4z', week: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', feed: 'M5 5h14v14H5zM8 10h8M8 14h5',
-  ration: 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0', home: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c0-4 3-6 7-6s7 2 7 6',
+  back: P.CaretLeft, next: P.CaretRight, close: P.X, plus: P.Plus, minus: P.Minus, search: P.MagnifyingGlass,
+  swap: P.ArrowsClockwise, check: P.Check, speak: P.SpeakerHigh, play: P.Play,
+  today: P.House, week: P.CalendarBlank, feed: P.Compass, ration: P.ShoppingBag, home: P.UserCircle,
+  party: P.Confetti, basket: P.Basket, pot: P.CookingPot, bell: P.Bell, clock: P.Clock, people: P.UsersThree,
+  sparkle: P.Sparkle, bolt: P.Lightning, strong: P.Barbell, grain: P.Grains, star: P.Star, grab: P.HandGrabbing, point: P.HandPointing,
+  veg: P.Carrot, egg: P.Egg, meat: P.Fire, pray: P.HandsPraying, leaf: P.Leaf, family: P.Users, warn: P.Warning,
+  dairy: P.Drop, jar: P.Jar, spice: P.Pepper, dal: P.BowlFood, plate: P.ForkKnife, cart: P.ShoppingCart, chef: P.ChefHat,
+  calendar: P.CalendarCheck, lang: P.Translate, done: P.SealCheck, house: P.HouseLine,
 };
 export type IconName = keyof typeof ICONS;
-export function Icon({ name, size = 22, color = C.text }: { name: IconName; size?: number; color?: string }) {
+export type IconWeight = 'regular' | 'bold' | 'fill' | 'duotone';
+export function Icon({ name, size = 22, color = C.text, weight = 'regular' }: { name: IconName; size?: number; color?: string; weight?: IconWeight }) {
+  const Glyph = ICONS[name];
+  return <Glyph size={size} color={color} weight={weight} />;
+}
+
+/** An icon in a soft round badge, used where the app used to show an emoji. */
+export function Badge({ name, size = 40, color = C.green, bg = C.tint }: { name: IconName; size?: number; color?: string; bg?: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={ICONS[name]} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </Svg>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={name} size={Math.round(size * 0.52)} color={color} weight="duotone" />
+    </View>
   );
 }
 
@@ -51,10 +64,10 @@ export function Skeleton({ w = '100%', h = 16, radius = R.sm, style }: { w?: Vie
 }
 
 /** Friendly empty state: a big emoji, a line, a hint and an optional button. */
-export function Empty({ emoji, title, hint, action, onAction }: { emoji: string; title: string; hint?: string; action?: string; onAction?: () => void }) {
+export function Empty({ icon, title, hint, action, onAction }: { icon: IconName; title: string; hint?: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyIcon}><Text style={{ fontSize: 32 }}>{emoji}</Text></View>
+      <Badge name={icon} size={64} />
       <T style={{ fontFamily: F.semi, textAlign: 'center' }}>{title}</T>
       {hint ? <T v="sub" style={{ textAlign: 'center' }}>{hint}</T> : null}
       {action && onAction ? <View style={{ alignSelf: 'stretch', marginTop: 4 }}><Btn kind="outline" title={action} onPress={onAction} /></View> : null}
@@ -256,7 +269,7 @@ function TabBar() {
           return (
             <Pressable key={tab.path} accessibilityRole="tab" accessibilityLabel={t(tab.label)} accessibilityState={{ selected: on }}
               onPress={() => { if (!on) { haptic.select(); router.replace(tab.path); } }} style={styles.tab}>
-              <Icon name={tab.icon} size={22} color={on ? C.text : '#A9BDAE'} />
+              <Icon name={tab.icon} size={22} color={on ? C.text : '#A9BDAE'} weight={on ? 'fill' : 'regular'} />
               <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.tabText, { color: on ? C.text : '#A9BDAE' }, on && { fontFamily: F.semi }]}>{t(tab.label)}</Text>
             </Pressable>
           );

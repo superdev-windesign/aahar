@@ -4,12 +4,12 @@ import { DAYS } from '../lib/dates';
 import type { Diet } from '../lib/planner';
 import { useStore } from '../lib/store';
 import { C, F } from '../theme';
-import { Card, Icon, Row, T, Wrap } from '../ui/kit';
+import { Card, Icon, Row, T, Wrap, Badge, type IconName } from '../ui/kit';
 import { SetupStep } from '../ui/setup';
 
-const DIETS: [Diet, string, string, string][] = [
-  ['veg', 'Vegetarian', 'No egg, no meat', '🥦'], ['egg', 'Eggetarian', 'Veg plus egg', '🥚'], ['nonveg', 'Non-vegetarian', 'Egg, chicken, fish, meat', '🍗'],
-  ['jain', 'Jain', 'No root vegetables', '🙏'], ['vegan', 'Vegan', 'No milk products', '🌱'], ['mixed', 'Mixed family', 'Some veg, some non-veg', '👨‍👩‍👧'],
+const DIETS: [Diet, string, string, IconName][] = [
+  ['veg', 'Vegetarian', 'No egg, no meat', 'veg'], ['egg', 'Eggetarian', 'Veg plus egg', 'egg'], ['nonveg', 'Non-vegetarian', 'Egg, chicken, fish, meat', 'meat'],
+  ['jain', 'Jain', 'No root vegetables', 'pray'], ['vegan', 'Vegan', 'No milk products', 'leaf'], ['mixed', 'Mixed family', 'Some veg, some non-veg', 'family'],
 ];
 
 export default function DietStep() {
@@ -22,7 +22,7 @@ export default function DietStep() {
         {DIETS.map(([id, label, sub, emoji]) => (
           <Card key={id} label={label} onPress={() => setPrefs({ diet: id })} style={[{ width: '48%' }, prefs.diet === id && { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint }]}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <T style={{ fontSize: 26, lineHeight: 34 }}>{emoji}</T>
+              <Badge name={emoji} size={40} color={prefs.diet === id ? '#FFFFFF' : C.green} bg={prefs.diet === id ? C.green : C.tint} />
               {prefs.diet === id && <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={14} color="#FFFFFF" /></View>}
             </Row>
             <T style={{ fontFamily: F.semi }}>{t(label)}</T>

@@ -14,7 +14,7 @@ import { C, F, ON_DARK, R } from '../theme';
 import { toast } from '../ui/Toast';
 import { Dish } from '../ui/Dish';
 import { Need } from '../ui/Need';
-import {Btn, Card, Hero, IconBtn, Mark, Press, Rise, Row, Screen, Segment, Stat, T } from '../ui/kit';
+import { Btn, Card, Hero, IconBtn, Mark, Press, Rise, Row, Screen, Segment, Stat, T, Icon } from '../ui/kit';
 
 type El = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -200,7 +200,7 @@ export default function Week() {
 
       {(mode === 'grid' || adding) && !adding && (
         <View style={[s.coach, from && s.coachOn]}>
-          <View style={s.coachIcon}><T style={{ fontSize: 20 }}>{from ? '👆' : '✋'}</T></View>
+          <View style={s.coachIcon}><Icon name={from ? 'point' : 'grab'} size={22} color={C.green} weight="duotone" /></View>
           <View style={{ flex: 1 }}>
             <T style={{ fontFamily: F.semi, color: from ? '#FFFFFF' : C.text }}>{from ? t('Now drop it on another meal') : t('Hold a dish, then drag to swap')}</T>
             <T v="sub" style={from ? { color: '#E6F0E8' } : undefined}>{from ? t('Green means it fits. Orange means it cannot go there.') : t('Tap a meal to change it.')}</T>

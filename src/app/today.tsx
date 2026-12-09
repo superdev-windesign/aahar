@@ -32,7 +32,7 @@ export default function Today() {
   if (!day) {
     return (
       <Screen tabs title={title}>
-        <Empty emoji="🍽️" title={t('No plan yet')} hint={t('Make a week of meals in one tap. You can change any dish later.')} action={t('Create my week')} onAction={() => generate()} />
+        <Empty icon="plate" title={t('No plan yet')} hint={t('Make a week of meals in one tap. You can change any dish later.')} action={t('Create my week')} onAction={() => generate()} />
       </Screen>
     );
   }
@@ -110,7 +110,7 @@ export default function Today() {
                 <Row style={{ gap: 6 }}>
                   {main && <Mark nonVeg={mealNonVeg(meal)} />}
                   <T v="label" numberOfLines={1}>{t(SLOT_EN[slot])} · {SLOT_TIME[slot]}</T>
-                  {isDone ? <T style={{ color: C.green, fontSize: 12, fontFamily: F.semi }}>✓ {t('cooked')}</T> : isNext && <View style={{ backgroundColor: C.green, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1 }}>
+                  {isDone ? <Row style={{ gap: 3 }}><Icon name="done" size={14} color={C.green} weight="fill" /><T style={{ color: C.green, fontSize: 12, fontFamily: F.semi }}>{t('cooked')}</T></Row> : isNext && <View style={{ backgroundColor: C.green, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1 }}>
                     <T style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 16, fontFamily: F.semi }}>{t('Up next')}</T>
                   </View>}
                 </Row>
@@ -158,7 +158,7 @@ export default function Today() {
             </Row>
             {finished.length > 0 && (
               <View style={st.finished}>
-                <T style={{ fontFamily: F.semi, color: C.turmericText }}>🧺 {t('Finished at home')}</T>
+                <Row style={{ gap: 6 }}><Icon name="basket" size={18} color={C.turmericText} weight="duotone" /><T style={{ fontFamily: F.semi, color: C.turmericText }}>{t('Finished at home')}</T></Row>
                 <Row style={{ flexWrap: 'wrap', gap: 6 }}>{finished.map((id) => <Tag key={id} tone="warn" text={lang === 'hi' ? ING[id].hi : ING[id].name} />)}</Row>
                 <Btn kind="outline" title={t('Add to list')} onPress={() => router.push('/ration')} />
               </View>

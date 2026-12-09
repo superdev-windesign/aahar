@@ -3,7 +3,7 @@ import { useT } from '../lib/i18n';
 import { missingFor } from '../lib/ration';
 import { useStore } from '../lib/store';
 import { C, F } from '../theme';
-import { T } from './kit';
+import { Icon, Row, T } from './kit';
 
 /**
  * One line tying a meal to the Ration page: "All at home", or what still has to be bought.
@@ -14,7 +14,7 @@ export function Need({ meal }: { meal: string[] }) {
   const { have, finished, lang } = useStore();
   if (!meal.length || !have.length) return null;
   const miss = missingFor(meal, have, finished);
-  if (!miss.length) return <T style={{ fontSize: 12, lineHeight: 16, color: C.green, fontFamily: F.semi }}>✓ {t('All at home')}</T>;
+  if (!miss.length) return <Row style={{ gap: 4 }}><Icon name="done" size={15} color={C.green} weight="fill" /><T style={{ fontSize: 12, lineHeight: 16, color: C.green, fontFamily: F.semi }}>{t('All at home')}</T></Row>;
   const names = miss.map((i) => (lang === 'hi' ? ING[i].hi : ING[i].name).toLowerCase());
   return (
     <T style={{ fontSize: 12, lineHeight: 16, color: C.nonveg, fontFamily: F.semi }}>

@@ -49,11 +49,11 @@ export default function CookHomes() {
         return (
           <Hero>
             <View style={{ flex: 1, gap: 4 }}>
-              <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते' : 'Hello'}{name ? `, ${name}` : ''} 👋</T>
+              <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते' : 'Hello'}{name ? `, ${name}` : ''}</T>
               <T style={{ fontFamily: F.hi, color: '#C9DDCB', fontSize: 14, lineHeight: 20 }}>
                 {homes.length > 1 ? (hi ? `आज ${homes.length} घरों में खाना` : `${homes.length} homes today`) : (hi ? 'आज का खाना तैयार है' : "Today's menu is ready")}
               </T>
-              <View style={st.nextPill}><T style={{ fontFamily: F.hi, color: C.turmericText, fontSize: 13, lineHeight: 20 }}>⏰ {hi ? 'अगला' : 'Next'}: {hi ? SLOT_HI[nx] : SLOT_EN[nx]} · {SLOT_TIME[nx]}</T></View>
+              <View style={[st.nextPill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}><Icon name="clock" size={15} color={C.turmericText} weight="bold" /><T style={{ fontFamily: F.hi, color: C.turmericText, fontSize: 13, lineHeight: 20 }}>{hi ? 'अगला' : 'Next'}: {hi ? SLOT_HI[nx] : SLOT_EN[nx]} · {SLOT_TIME[nx]}</T></View>
             </View>
             <Ring value={all.length ? doneN / all.length : 0} size={78} stroke={8} color={C.turmeric} track="#33503D">
               <T style={{ fontFamily: F.head, fontSize: 18, lineHeight: 22, color: '#FFFFFF' }}>{doneN}/{all.length}</T>
@@ -76,13 +76,13 @@ export default function CookHomes() {
           <Rise key={h.homeId} i={hi_}>
             <Card label={h.name} onPress={open} style={[{ padding: 0, overflow: 'hidden', gap: 0 }, allDone && { borderColor: C.green }]}>
               <Row style={[st.homeHead, allDone && { backgroundColor: C.tint }]}>
-                <View style={st.avatar}><T style={{ fontSize: 18 }}>🏠</T></View>
+                <View style={st.avatar}><Icon name="house" size={22} color={C.green} weight="duotone" /></View>
                 <View style={{ flex: 1 }}>
                   <T style={{ fontFamily: F.hiBold, fontSize: 19, lineHeight: 26 }}>{h.name}</T>
                   <T v="sub" style={{ fontFamily: F.hi }}>{hi ? `${Math.round(h.people)} लोग` : `${Math.round(h.people)} people`}</T>
                 </View>
                 <View style={[st.status, { backgroundColor: allDone ? C.green : C.turmericTint }]}>
-                  <T style={{ fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: allDone ? '#FFFFFF' : C.turmericText }}>{allDone ? (hi ? 'सब बन गया ✓' : 'All done ✓') : (hi ? 'बाकी है' : 'To cook')}</T>
+                  <T style={{ fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: allDone ? '#FFFFFF' : C.turmericText }}>{allDone ? (hi ? 'सब बन गया' : 'All done') : (hi ? 'बाकी है' : 'To cook')}</T>
                 </View>
               </Row>
               {!slots.length && <T v="sub" style={{ fontFamily: F.hi, padding: 14 }}>{hi ? 'आज का मेनू नहीं है' : 'No menu for today'}</T>}
@@ -107,7 +107,7 @@ export default function CookHomes() {
       {signedIn && (
         <>
           <Card>
-            <Row style={{ gap: 8 }}><T style={{ fontSize: 18 }}>🔔</T><T style={{ fontFamily: hi ? F.hiBold : F.semi }}>{hi ? 'रोज़ सुबह याद दिलाएँ' : 'Remind me every morning'}</T></Row>
+            <Row style={{ gap: 8 }}><Icon name="bell" size={20} color={C.turmericText} weight="duotone" /><T style={{ fontFamily: hi ? F.hiBold : F.semi }}>{hi ? 'रोज़ सुबह याद दिलाएँ' : 'Remind me every morning'}</T></Row>
             <T v="sub" style={{ fontFamily: F.hi }}>{hi ? 'इस समय फ़ोन पर आज का मेनू आएगा।' : "Today's menu comes to your phone at this time."}</T>
             <Row style={{ flexWrap: 'wrap' }}>
               {REMIND_TIMES.map((m) => <Chip key={m} label={clock(m)} on={remind === m} onPress={() => pickRemind(m)} />)}

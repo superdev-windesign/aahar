@@ -11,7 +11,7 @@ import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
 import { C, F, R } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Chip, Icon, IconBtn, Press, Ring, Row, Screen, Skeleton, T, Wrap, goBack } from '../../ui/kit';
+import { Btn, Card, Chip, Icon, IconBtn, Press, Ring, Row, Screen, Skeleton, T, Wrap, goBack, Badge } from '../../ui/kit';
 
 export default function CookDay() {
   const { homeId } = useLocalSearchParams<{ homeId: string }>();
@@ -47,7 +47,7 @@ export default function CookDay() {
           <View style={st.progress}>
             <Ring value={n / slots.length} size={56} stroke={6}><T style={{ fontFamily: F.semi }}>{n}/{slots.length}</T></Ring>
             <View style={{ flex: 1 }}>
-              <T style={{ fontFamily: hi ? F.hiBold : F.semi, fontSize: 16 }}>{allDone ? (hi ? 'आज का सब खाना बन गया 🎉' : 'All cooked for today 🎉') : (hi ? 'खाना बनने पर टिक करें' : 'Tick each meal when it is cooked')}</T>
+              <T style={{ fontFamily: hi ? F.hiBold : F.semi, fontSize: 16 }}>{allDone ? (hi ? 'आज का सब खाना बन गया' : 'All cooked for today') : (hi ? 'खाना बनने पर टिक करें' : 'Tick each meal when it is cooked')}</T>
               <T v="sub" style={{ fontFamily: F.hi }}>{hi ? 'परिवार को अपने आप पता चल जाएगा।' : 'The family sees it straight away.'}</T>
             </View>
           </View>
@@ -92,7 +92,7 @@ export default function CookDay() {
         <>
           <Card onPress={() => setReporting(!reporting)} style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
             <Row>
-              <T style={{ fontSize: 22 }}>🧺</T>
+              <Badge name="basket" color={C.turmericText} bg="#FFFFFF" />
               <View style={{ flex: 1 }}>
                 <T style={{ fontFamily: hi ? F.hiBold : F.semi, color: C.turmericText }}>{hi ? 'कोई सामान खत्म है?' : 'Is something finished?'}</T>
                 <T v="sub" style={{ fontFamily: F.hi, color: C.turmericText }}>{hi ? 'टैप करके बताएँ, परिवार की खरीद सूची में जुड़ जाएगा।' : "Tap to tell the family. It goes on their buy list."}</T>

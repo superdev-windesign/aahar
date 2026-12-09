@@ -10,7 +10,7 @@ import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
 import { C, F, R } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Icon, IconBtn, Press, Row, Screen, T } from '../../ui/kit';
+import { Btn, Card, Icon, IconBtn, Press, Row, Screen, T, Badge } from '../../ui/kit';
 
 /** A dish for the cook: big photo, what to take out and how much, and the steps one at a time, read aloud on request. */
 export default function CookRecipe() {
@@ -41,8 +41,8 @@ export default function CookRecipe() {
       <View style={{ alignItems: 'center' }}><Dish recipe={r} size={190} /></View>
       <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 28, lineHeight: 38, textAlign: 'center' }}>{name}</T>
       <Row style={{ justifyContent: 'center', gap: 8 }}>
-        <View style={s.pill}><T style={s.pillText}>⏱ {r.time} {hi ? 'मिनट' : 'min'}</T></View>
-        <View style={s.pill}><T style={s.pillText}>👥 {Math.round(home?.people ?? people)} {hi ? 'लोग' : 'people'}</T></View>
+        <View style={[s.pill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}><Icon name="clock" size={16} color={C.text} /><T style={s.pillText}>{r.time} {hi ? 'मिनट' : 'min'}</T></View>
+        <View style={[s.pill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}><Icon name="people" size={16} color={C.text} /><T style={s.pillText}>{Math.round(home?.people ?? people)} {hi ? 'लोग' : 'people'}</T></View>
       </Row>
       <Row style={{ justifyContent: 'center', gap: 10 }}>
         <Press onPress={() => say(`${name}. ${r.items.map(([i, q]) => `${ing(i)} ${formatQty(i, q * people)}`).join(', ')}`)} style={s.action} label={hi ? 'सुनें' : 'Listen'}>
@@ -85,7 +85,7 @@ export default function CookRecipe() {
           })}
           {done && (
             <Card style={{ backgroundColor: C.tint, borderColor: C.green, alignItems: 'center' }}>
-              <T style={{ fontSize: 30 }}>🎉</T>
+              <Badge name="party" size={56} color={C.green} bg="#FFFFFF" />
               <T style={{ fontFamily: hi ? F.hiBold : F.semi, fontSize: 18 }}>{hi ? 'बन गया! बढ़िया।' : 'Done! Well cooked.'}</T>
             </Card>
           )}
