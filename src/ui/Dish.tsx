@@ -1,5 +1,7 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { View } from 'react-native';
+import { Skeleton } from './kit';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { photoOf } from '../data/photos';
 import type { Recipe } from '../data/recipes';
@@ -8,18 +10,26 @@ const BITS: [number, number][] = [[34, 38], [52, 30], [66, 42], [44, 48], [60, 5
 
 /**
  * A dish picture: the real photo where we have one, round like a plate.
- * The drawn plate sits underneath, so it shows while the photo loads, offline, or if it fails.
+ * A pulsing grey circle shows while the photo loads; the drawn plate shows offline or if it fails.
  */
 export function Dish({ recipe, size }: { recipe?: Recipe; size: number }) {
   const photo = photoOf(recipe?.id);
-  if (!photo) return <Plate recipe={recipe} size={size} />;
+  const [state, setState] = useLoad(photo?.uri);
+  if (!photo || state === 'fail') return <Plate recipe={recipe} size={size} />;
   return (
     <View style={{ width: size, height: size }}>
-      <Plate recipe={recipe} size={size} />
+      {state === 'wait' && <Skeleton w={size} h={size} radius={size / 2} style={{ position: 'absolute' }} />}
       <Image source={{ uri: photo.uri }} cachePolicy="disk" transition={200} contentFit="cover" accessibilityIgnoresInvertColors
+        onLoad={() => setState('ok')} onError={() => setState('fail')}
         style={{ position: 'absolute', inset: 0, width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(2, size / 40), borderColor: '#FFFFFF' }} />
     </View>
   );
+}
+
+/** Load state of one photo; starts again when the photo changes. */
+function useLoad(uri?: string): ['wait' | 'ok' | 'fail', (s: 'ok' | 'fail') => void] {
+  const [got, setGot] = useState<{ uri?: string; s: 'ok' | 'fail' }>({ s: 'ok' });
+  return [got.uri === uri ? got.s : 'wait', (s) => setGot({ uri, s })];
 }
 
 /** Drawn plate standing in for a photo. */
@@ -67,11 +77,15 @@ function Plate({ recipe, size }: { recipe?: Recipe; size: number }) {
 /** A full-width dish photo (cover). Without a photo, the drawn plate sits centred on a soft tint. */
 export function DishPhoto({ recipe, height, radius = 0 }: { recipe?: Recipe; height: number; radius?: number }) {
   const photo = photoOf(recipe?.id);
+  const [state, setState] = useLoad(photo?.uri);
+  const live = !!photo && state !== 'fail';
   return (
     <View style={{ height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#E3F0E6', alignItems: 'center', justifyContent: 'center' }}>
-      <Plate recipe={recipe} size={Math.min(height * 0.8, 160)} />
-      {photo && (
+      {!live && <Plate recipe={recipe} size={Math.min(height * 0.8, 160)} />}
+      {live && state === 'wait' && <Skeleton h={height} radius={0} style={{ position: 'absolute', top: 0, left: 0 }} />}
+      {live && (
         <Image source={{ uri: photo.uri }} cachePolicy="disk" transition={200} contentFit="cover" accessibilityIgnoresInvertColors
+          onLoad={() => setState('ok')} onError={() => setState('fail')}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       )}
     </View>
