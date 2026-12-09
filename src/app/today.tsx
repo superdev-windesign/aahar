@@ -13,10 +13,10 @@ import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { toast } from '../ui/Toast';
 import { haptic } from '../lib/haptics';
-import { C, F } from '../theme';
+import { C, F, R } from '../theme';
 import { Dish } from '../ui/Dish';
 import { Need } from '../ui/Need';
-import { Btn, Card, Empty, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, T } from '../ui/kit';
+import { Btn, Card, Empty, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, T, Tag } from '../ui/kit';
 
 export default function Today() {
   const t = useT();
@@ -131,16 +131,39 @@ export default function Today() {
         </Row>
       </Card>
 
-      {cook ? (
-        <Card>
-          <T style={{ fontFamily: F.semi }}>
-            {cookSeen === date ? `${cook.name} has seen today's menu` : cook.linked === false ? `${cook.name} has not joined yet` : `${cook.name} has not opened today's menu`}
-          </T>
-          {finished.map((id) => <T key={id} v="sub">She says {ING[id].name.toLowerCase()} is finished</T>)}
-          {finished.length > 0 && <Btn kind="link" title={t('Add to list')} onPress={() => router.push('/ration')} />}
-          <Btn kind="link" title="Open the cook's view" onPress={() => router.push('/cook')} />
-        </Card>
-      ) : !cookCardHidden && (
+      {cook ? (() => {
+        const seen = cookSeen === date;
+        const joined = cook.linked !== false;
+        const who = cook.name.charAt(0).toUpperCase() + cook.name.slice(1);
+        const status = seen ? t("Has seen today's menu") : joined ? t("Has not opened today's menu yet") : t('Has not joined yet');
+        const tone = seen ? C.green : C.turmeric;
+        return (
+          <Card label={`${who}: ${status}`} onPress={() => router.push('/cook')} style={{ gap: 12 }}>
+            <Row style={{ gap: 12 }}>
+              <View style={st.avatar}>
+                <T style={{ fontFamily: F.head, fontSize: 20, lineHeight: 26, color: '#FFFFFF' }}>{who.charAt(0)}</T>
+                <View style={[st.avatarDot, { backgroundColor: tone }]} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T v="label">{t('Your cook')}</T>
+                <T style={{ fontFamily: F.semi, fontSize: 17, lineHeight: 23 }}>{who}</T>
+                <Row style={{ gap: 6 }}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tone }} />
+                  <T v="sub" style={{ flex: 1, color: seen ? C.green : C.turmericText }}>{status}</T>
+                </Row>
+              </View>
+              <Icon name="next" color={C.sub} />
+            </Row>
+            {finished.length > 0 && (
+              <View style={st.finished}>
+                <T style={{ fontFamily: F.semi, color: C.turmericText }}>🧺 {t('Finished at home')}</T>
+                <Row style={{ flexWrap: 'wrap', gap: 6 }}>{finished.map((id) => <Tag key={id} tone="warn" text={lang === 'hi' ? ING[id].hi : ING[id].name} />)}</Row>
+                <Btn kind="outline" title={t('Add to list')} onPress={() => router.push('/ration')} />
+              </View>
+            )}
+          </Card>
+        );
+      })() : !cookCardHidden && (
         <Card>
           <Row>
             <T style={{ flex: 1, fontFamily: F.semi }}>{t('Add your cook')}</T>
@@ -171,6 +194,9 @@ export default function Today() {
 }
 
 const st = StyleSheet.create({
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  avatarDot: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: C.card },
+  finished: { gap: 8, padding: 12, borderRadius: R.md, backgroundColor: C.turmericTint },
   check: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   checkOn: { backgroundColor: C.green, borderColor: C.green },
 });
