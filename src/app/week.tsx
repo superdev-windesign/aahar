@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { BY_ID } from '../data/recipes';
 import { SLOT_EN, SLOT_TIME } from '../lib/actions';
 import { dishesNutrition } from '../lib/nutrition';
@@ -170,7 +170,7 @@ export default function Week() {
               return (
                 <Rise key={`${sel}-${slot}`} i={k}>
                   <Card label={main ? name(main) : t('Add a dish')} onPress={main ? () => router.push(`/recipe/${main.id}`) : swap}
-                    side={<IconBtn name={main ? 'swap' : 'plus'} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} color={C.green} onPress={swap} />}>
+                    below={<SwapButton filled={!!main} slot={t(SLOT_EN[slot])} onPress={swap} />}>
                     <Row style={{ alignItems: 'flex-start' }}>
                       <Dish recipe={main} size={76} />
                       <View style={{ flex: 1, gap: 4 }}>
@@ -268,7 +268,33 @@ export default function Week() {
   );
 }
 
+/** A big, friendly swap button under each meal, with the icon turning once so the eye catches it. */
+function SwapButton({ filled, slot, onPress }: { filled: boolean; slot: string; onPress: () => void }) {
+  const t = useT();
+  const [spin] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const a = Animated.sequence([Animated.delay(500), Animated.timing(spin, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true })]);
+    a.start();
+    return () => a.stop();
+  }, [spin]);
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return (
+    <Press label={`${filled ? t('Swap') : t('Add a dish')} ${slot}`} onPress={() => { haptic.select(); onPress(); }} style={s.swapBtn}>
+      <Animated.View style={[s.swapIcon, { transform: [{ rotate }] }]}>
+        <Icon name={filled ? 'swap' : 'plus'} size={18} color={C.text} weight="bold" />
+      </Animated.View>
+      <View style={{ flex: 1 }}>
+        <T style={{ fontFamily: F.semi, fontSize: 15, color: C.turmericText }}>{filled ? t('Not in the mood? Swap it') : t('Pick a dish')}</T>
+        <T style={{ fontSize: 12, lineHeight: 16, color: C.turmericText, opacity: 0.8 }}>{filled ? t('See dishes that fit this meal') : t('Choose from 130+ dishes')}</T>
+      </View>
+      <Icon name="next" size={16} color={C.turmericText} weight="bold" />
+    </Press>
+  );
+}
+
 const s = StyleSheet.create({
+  swapBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.turmericTint, borderWidth: 1, borderColor: C.turmeric, borderCurve: 'continuous' },
+  swapIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.turmeric, alignItems: 'center', justifyContent: 'center' },
   day: { flexDirection: 'row', gap: 6, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, padding: 6 },
   today: { borderColor: C.green, borderWidth: 2 },
   dayLabel: { width: 40, alignItems: 'center', justifyContent: 'center', gap: 2 },
