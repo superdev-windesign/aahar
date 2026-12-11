@@ -29,6 +29,7 @@ const HI: Record<string, string> = {
   "Today's menu": 'आज का मेनू', 'Breakfast': 'नाश्ता', 'Lunch': 'दोपहर', 'Dinner': 'रात', 'Per adult today': 'आज प्रति वयस्क',
   'Today': 'आज', 'Week': 'हफ़्ता', 'Feed': 'नया', 'Ration': 'राशन', 'My home': 'मेरा घर',
   'Remake week': 'हफ़्ता फिर बनाएं', 'Swap': 'बदलें', 'Add a dish': 'डिश जोड़ें', 'Add my own dish': 'अपनी डिश जोड़ें', 'Use this': 'यही रखें', 'Show 4 more': '4 और दिखाएं',
+  'Calories': 'कैलोरी', 'Protein': 'प्रोटीन', 'Carbs': 'कार्ब्स', 'Per serving, approximate.': 'एक व्यक्ति के लिए, लगभग।', 'Watch on YouTube': 'YouTube पर देखें', 'How to make': 'कैसे बनाएं:', 'Recipe': 'बनाने की विधि', 'steps': 'स्टेप', 'See all steps': 'सभी स्टेप देखें', 'Show fewer steps': 'कम स्टेप दिखाएं', 'more': 'और',
   'Ingredients': 'सामग्री', 'Steps': 'तरीका', 'Servings': 'कितने लोग', 'Watch the video': 'वीडियो देखें', 'Send to cook': 'कुक को भेजें',
   'Health this week': 'इस हफ़्ते की सेहत', 'Two small fixes': 'दो छोटे सुधार', 'Fix my week': 'हफ़्ता सुधारें',
   'Whole month': 'पूरा महीना', 'Fresh this week': 'इस हफ़्ते ताज़ा', 'Share list on WhatsApp': 'WhatsApp पर सूची भेजें', 'Tick what you already have at home.': 'जो घर में है उस पर निशान लगाएं।',

@@ -1,4 +1,5 @@
-import { MORE_ROWS, STEPS } from './more';
+import { MORE_ROWS, STEPS as MORE_STEPS } from './more';
+import { BASE_STEPS } from './steps-base';
 // Starter recipes. Quantities are per adult serving (g, ml or pieces). To be checked by a cook and dietitian.
 export type Role = 'breakfast' | 'main' | 'side' | 'staple' | 'sweet';
 export type DishKind = 'curry' | 'dry' | 'grain' | 'flat' | 'pieces';
@@ -86,7 +87,8 @@ export const MORE: Recipe[] = parse(MORE_ROWS);
 export const ALL_RECIPES: Recipe[] = [...RECIPES, ...MORE];
 export const BY_ID: Record<string, Recipe> = Object.fromEntries(ALL_RECIPES.map((r) => [r.id, r]));
 export const NEW_IDS = new Set(MORE.map((r) => r.id));
-export { STEPS };
+/** Detailed steps for every built-in dish. */
+export const STEPS: Record<string, string[]> = { ...BASE_STEPS, ...MORE_STEPS };
 
 export const METHODS: Record<string, string[]> = {
   stirfry: ['Wash and chop everything.', 'Heat the oil and add whole spices.', 'Cook the vegetables until just soft.', 'Add the main ingredient and salt, then toss.', 'Cover for 3 minutes and serve hot.'],

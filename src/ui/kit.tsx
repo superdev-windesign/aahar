@@ -10,6 +10,7 @@ import { C, F, LIFT, ON_DARK, R } from '../theme';
 
 // Phosphor icons: one consistent, rounded family. Names here are what the app asks for.
 const ICONS = {
+  youtube: P.YoutubeLogo,
   back: P.CaretLeft, next: P.CaretRight, close: P.X, plus: P.Plus, minus: P.Minus, search: P.MagnifyingGlass,
   swap: P.ArrowsClockwise, check: P.Check, speak: P.SpeakerHigh, play: P.Play,
   today: P.House, week: P.CalendarBlank, feed: P.Compass, ration: P.ShoppingBag, home: P.UserCircle,
