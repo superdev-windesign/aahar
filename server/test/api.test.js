@@ -162,3 +162,16 @@ test('cook invite link serves the cook page with dish names', async () => {
   assert.match(r.text, /Aahar · कुक/);
   assert.match(r.text, /"poha":\["Vegetable poha"/);
 });
+
+test('app-link files stay off until their IDs are set', async () => {
+  const off = createApp(noDb);
+  assert.equal((await call(off, 'GET', '/.well-known/apple-app-site-association')).status, 404);
+  assert.equal((await call(off, 'GET', '/.well-known/assetlinks.json')).status, 404);
+  const on = createApp(noDb, { appLinks: { appleTeamId: 'ABCDE12345', androidSha256: 'AA:BB', playStoreUrl: 'https://play.google.com/store/apps/details?id=com.aahar.app' } });
+  const ios = await call(on, 'GET', '/.well-known/apple-app-site-association');
+  assert.deepEqual(ios.body.applinks.details[0].appIDs, ['ABCDE12345.com.aahar.app']);
+  const android = await call(on, 'GET', '/.well-known/assetlinks.json');
+  assert.equal(android.body[0].target.package_name, 'com.aahar.app');
+  assert.deepEqual(android.body[0].target.sha256_cert_fingerprints, ['AA:BB']);
+  assert.match((await fetchText(on, '/c/AB12CD')).text, /play\.google\.com/);
+});

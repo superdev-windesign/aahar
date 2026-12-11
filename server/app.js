@@ -4,7 +4,7 @@ import { mountAdmin } from './admin.js';
 import { readFileSync } from 'node:fs';
 import { cookPage, privacyPage } from './pages.js';
 
-const COOK_PAGE = cookPage(JSON.parse(readFileSync(new URL('./dishes.json', import.meta.url), 'utf8')));
+const DISHES = JSON.parse(readFileSync(new URL('./dishes.json', import.meta.url), 'utf8'));
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('base64url');
@@ -44,7 +44,7 @@ export function limiter(max, windowMs) {
  * `verifyGoogle(idToken)` resolves to { sub, email, givenName } or throws; without it Google sign-in is off.
  * `limits: false` turns rate limits off (tests).
  */
-export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, adminKey = '', privacyContact = '' } = {}) {
+export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, adminKey = '', privacyContact = '', appLinks: links = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   // Hostinger runs the app behind one proxy: trust exactly that hop, so req.ip is the caller.
@@ -281,7 +281,24 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
     ? `Questions, or a request about your data: <a href="mailto:${esc(privacyContact)}">${esc(privacyContact)}</a>.`
     : 'Questions, or a request about your data: ask the person who invited you to the pilot.';
   // Invite link for a cook: opens her page in any browser. The code in the address joins her on first visit.
+  const appLinks = links;
+  const COOK_PAGE = cookPage(DISHES, { appStore: appLinks.appStoreUrl ?? '', playStore: appLinks.playStoreUrl ?? '' });
   app.get(['/c', '/c/:code'], (req, res) => res.type('html').set('Cache-Control', 'no-store').send(COOK_PAGE));
+
+  // Files that let iPhone and Android open the installed app for /c/… links instead of the browser.
+  // Each stays off (404) until its IDs are set, so a half-set-up app never claims the links.
+  app.get('/.well-known/apple-app-site-association', (req, res) => {
+    if (!appLinks.appleTeamId) return res.status(404).end();
+    const appID = `${appLinks.appleTeamId}.${appLinks.iosBundleId || 'com.aahar.app'}`;
+    res.type('application/json').json({ applinks: { details: [{ appIDs: [appID], components: [{ '/': '/c/*' }] }] } });
+  });
+  app.get('/.well-known/assetlinks.json', (req, res) => {
+    const prints = (appLinks.androidSha256 ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (!prints.length) return res.status(404).end();
+    res.json([{ relation: ['delegate_permission/common.handle_all_urls'],
+      target: { namespace: 'android_app', package_name: appLinks.androidPackage || 'com.aahar.app', sha256_cert_fingerprints: prints } }]);
+  });
+
   app.get('/privacy', (req, res) => res.type('html').send(privacyPage(contact)));
   mountAdmin(app, { q, wrap, limit, adminKey });
 

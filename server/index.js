@@ -18,5 +18,10 @@ const port = Number(process.env.PORT ?? 3000);
 createApp(db, {
   corsOrigin: process.env.CORS_ORIGIN ?? '*', verifyGoogle,
   adminKey: process.env.ADMIN_KEY ?? '', privacyContact: process.env.PRIVACY_CONTACT ?? '',
+  appLinks: {
+    appleTeamId: process.env.APPLE_TEAM_ID ?? '', iosBundleId: process.env.IOS_BUNDLE_ID ?? '',
+    androidPackage: process.env.ANDROID_PACKAGE ?? '', androidSha256: process.env.ANDROID_SHA256 ?? '',
+    appStoreUrl: process.env.APP_STORE_URL ?? '', playStoreUrl: process.env.PLAY_STORE_URL ?? '',
+  },
 })
   .listen(port, () => console.log(`Aahar API on ${port}${verifyGoogle ? ', Google sign-in on' : ''}`));

@@ -12,6 +12,7 @@ import { startSync } from '../lib/sync';
 import { C } from '../theme';
 import { Toaster } from '../ui/Toast';
 import { Skeleton } from '../ui/kit';
+import { codeFromInstall } from '../lib/installInvite';
 import { View } from 'react-native';
 
 /** What shows for the moment the app loads its fonts and saved plan: the outline of the Today page. */
@@ -46,6 +47,14 @@ export default function Layout() {
   }, []);
   useEffect(() => (loaded ? startSync() : undefined), [loaded]);
   useEffect(() => (loaded ? openOnTap((url) => router.push(url as '/cook')) : undefined), [loaded]);
+  // First launch after installing from a cook invite (Android): join with the code it carried.
+  useEffect(() => {
+    if (!loaded || useStore.getState().installChecked) return;
+    useStore.setState({ installChecked: true });
+    codeFromInstall().then((code) => {
+      if (code && !useStore.getState().cookToken) router.push({ pathname: '/cook/join', params: { code } });
+    });
+  }, [loaded]);
 
   if (!loaded || !(fonts || fontError)) return <StartSkeleton />;
   return (

@@ -154,7 +154,7 @@ export const privacyPage = (contact) => `<!DOCTYPE html>
  * The cook's page, opened from the invite link /c/CODE. Works in any phone browser, no app needed.
  * First visit: joins with the code and keeps the sign-in in this browser. Later visits: shows today's menu.
  */
-export function cookPage(dishes) {
+export function cookPage(dishes, stores = { appStore: '', playStore: '' }) {
   return `<!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#14281D"><title>Aahar · कुक</title>
@@ -180,11 +180,19 @@ export function cookPage(dishes) {
   .ok b { width:30px; height:30px; border-radius:15px; background:var(--green); color:#fff; display:grid; place-items:center; }
   .msg { background:var(--card); border-radius:18px; padding:20px; text-align:center; }
   .err { color:#A3401F; }
+  .get { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--border); border-radius:18px; padding:14px 16px; margin-bottom:14px; }
+  .get div { flex:1; font-size:14px; color:var(--sub); line-height:1.45; }
+  .get b { color:var(--text); font-size:16px; display:block; }
+  .get button { width:auto; min-height:44px; margin:0; padding:0 18px; }
   .lang { float:right; background:#2B4535; color:#fff; border-radius:12px; padding:4px 10px; font-size:13px; border:0; width:auto; min-height:32px; margin:0; }
 </style></head>
 <body><main id="app"><div class="msg">लोड हो रहा है… Loading…</div></main>
 <script>
 const DISHES = ${JSON.stringify(dishes)};
+const STORES = ${JSON.stringify(stores)};
+const ua = navigator.userAgent;
+const OS = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : '';
+const STORE = OS === 'android' ? STORES.playStore : OS === 'ios' ? STORES.appStore : '';
 const SLOTS = [['breakfast','नाश्ता','Breakfast','8:00'],['lunch','दोपहर का खाना','Lunch','13:00'],['dinner','रात का खाना','Dinner','20:00']];
 const code = (location.pathname.split('/c/')[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const app = document.getElementById('app');
@@ -199,8 +207,16 @@ const call = async (method, path, body) => {
   return r.json();
 };
 const show = (html) => { app.innerHTML = html; };
-async function start() {
+// With a store page set, a new code is not used up here until the cook picks the browser:
+// the code joins only once, and the app needs it after installing.
+function choose() {
+  show('<div class="hero"><h1>' + (hi ? 'Aahar में आपका स्वागत है' : 'Welcome to Aahar') + '</h1><p>' + (hi ? 'परिवार ने आपको आज का मेनू देखने के लिए बुलाया है।' : 'The family invited you to see today\'s menu.') + '</p></div>'
+    + '<div class="msg"><button onclick="getApp()">' + (hi ? 'Aahar ऐप लें' : 'Get the Aahar app') + '</button>'
+    + '<button class="undo" onclick="start(true)">' + (hi ? 'ब्राउज़र में खोलें' : 'Open in the browser instead') + '</button></div>');
+}
+async function start(inBrowser) {
   try {
+    if (code && localStorage.getItem('aahar_code') !== code && STORE && !inBrowser) return choose();
     if (code && localStorage.getItem('aahar_code') !== code) {
       try {
         const r = await call('POST', '/cook/join', { code });
@@ -237,7 +253,7 @@ function render() {
   show('<div class="hero"><button class="lang" onclick="flip()">' + (hi ? 'English' : 'हिन्दी') + '</button>'
     + '<h1>' + (hi ? 'नमस्ते' : 'Hello') + (data.name ? ', ' + esc(data.name) : '') + '</h1>'
     + '<p>' + (hi ? 'आज का मेनू' : "Today's menu") + ' · ' + done + '/' + all + (hi ? ' बना' : ' cooked') + '</p>'
-    + '<div class="bar"><i style="width:' + (all ? Math.round(done / all * 100) : 0) + '%"></i></div></div>' + homes);
+    + '<div class="bar"><i style="width:' + (all ? Math.round(done / all * 100) : 0) + '%"></i></div></div>' + getBanner() + homes);
 }
 async function mark(homeId, slot, value) {
   const h = data.homes.find((x) => x.homeId === homeId);
@@ -245,6 +261,17 @@ async function mark(homeId, slot, value) {
   try { await call('POST', '/cook/homes/' + homeId + '/report', { done: { [slot]: value } }); }
   catch (e) { h.done[slot] = !value; render(); alert(hi ? 'सेव नहीं हुआ, इंटरनेट देखें।' : 'Not saved. Check the internet.'); }
 }
+// Sends the cook to the store, keeping the code so the app can join her after it is installed:
+// Android passes it through the Play Store's install referrer, iPhone through the clipboard.
+async function getApp() {
+  let url = STORE;
+  if (OS === 'android' && code) url += (url.includes('?') ? '&' : '?') + 'referrer=' + encodeURIComponent('code=' + code);
+  if (OS === 'ios' && code) { try { await navigator.clipboard.writeText('AAHAR-' + code); } catch (e) { /* the app also asks for the code */ } }
+  location.href = url;
+}
+const getBanner = () => (STORE
+  ? '<div class="get"><div><b>' + (hi ? 'Aahar ऐप लें' : 'Get the Aahar app') + '</b>' + (hi ? 'रोज़ का मेनू और याद दिलाना, ऐप में।' : 'Daily menu and reminders, in the app.') + '</div><button onclick="getApp()">' + (hi ? 'ऐप लें' : 'Get app') + '</button></div>'
+  : '');
 function flip() { hi = !hi; localStorage.setItem('aahar_lang', hi ? 'hi' : 'en'); render(); }
 start();
 </script></body></html>`;

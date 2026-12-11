@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { api, ApiError, online } from '../../lib/api';
+import { codeFromClipboard } from '../../lib/installInvite';
 import { useStore } from '../../lib/store';
 import { C, F } from '../../theme';
 import { Btn, Field, Screen, T } from '../../ui/kit';
@@ -13,10 +14,10 @@ export default function CookJoin() {
   const [busy, setBusy] = useState(false);
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-  const join = async () => {
+  const join = async (given?: string) => {
     setBusy(true);
     try {
-      const r = await api<{ token: string }>('POST', '/cook/join', { code: clean }, cookToken || undefined);
+      const r = await api<{ token: string }>('POST', '/cook/join', { code: given ?? clean }, cookToken || undefined);
       set({ cookToken: r.token });
       router.replace('/cook');
     } catch (e) {
@@ -25,8 +26,15 @@ export default function CookJoin() {
   };
 
   // Opened from an invite link (aharproject://cook/join?code=…): join straight away.
+  // Or, on iPhone after installing from the invite page, from the code it copied.
+  useEffect(() => {
+    if (!online) return;
+    if (linked.length === 6) { const id = setTimeout(() => join(linked), 0); return () => clearTimeout(id); }
+    let live = true;
+    codeFromClipboard().then((c) => { if (live && c) { setCode(c); join(c); } });
+    return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the code in the link
-  useEffect(() => { if (!online || linked.length !== 6) return; const id = setTimeout(join, 0); return () => clearTimeout(id); }, []);
+  }, []);
 
   if (!online) {
     return (
@@ -38,7 +46,7 @@ export default function CookJoin() {
   }
   return (
     <Screen back title="कोड डालें" kicker="Enter the code"
-      footer={<Btn title={busy ? '…' : 'जुड़ें · Join'} disabled={clean.length !== 6 || busy} onPress={join} />}>
+      footer={<Btn title={busy ? '…' : 'जुड़ें · Join'} disabled={clean.length !== 6 || busy} onPress={() => join()} />}>
       <T style={{ fontFamily: F.hi, lineHeight: 26 }}>परिवार ने WhatsApp पर 6 अक्षर का कोड भेजा है।</T>
       <T v="sub">The family sent a 6-letter code on WhatsApp.</T>
       <Field label="Code" value={code} onChangeText={(v) => { setCode(v); setError(''); }} autoCapitalize="characters" autoCorrect={false} maxLength={8} />
