@@ -11,7 +11,7 @@ RUN apk add --no-cache curl
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY *.js schema.sql ./
+COPY *.js schema.sql dishes.json ./
 
 # Run as the image's unprivileged user, not root.
 USER node

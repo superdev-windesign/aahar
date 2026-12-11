@@ -1,6 +1,8 @@
 /** Server address, from EXPO_PUBLIC_API_URL in .env. Without it the app works on this phone only. */
 const BASE = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '') ?? '';
 export const online = !!BASE;
+/** The link a cook opens to join and see today's menu in any browser. */
+export const inviteLink = (code: string) => `${BASE}/c/${code}`;
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }

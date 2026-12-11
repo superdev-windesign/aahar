@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { api, ApiError, online } from '../../lib/api';
 import { useStore } from '../../lib/store';
 import { C, F } from '../../theme';
@@ -7,7 +7,8 @@ import { Btn, Field, Screen, T } from '../../ui/kit';
 
 export default function CookJoin() {
   const { cookToken, set } = useStore();
-  const [code, setCode] = useState('');
+  const linked = String(useLocalSearchParams<{ code?: string }>().code ?? '');
+  const [code, setCode] = useState(linked);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -22,6 +23,10 @@ export default function CookJoin() {
       setError(e instanceof ApiError && e.status === 404 ? 'यह कोड सही नहीं है या पुराना हो गया। This code is wrong or expired.' : 'इंटरनेट देखें। Check the internet.');
     } finally { setBusy(false); }
   };
+
+  // Opened from an invite link (aharproject://cook/join?code=…): join straight away.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the code in the link
+  useEffect(() => { if (!online || linked.length !== 6) return; const id = setTimeout(join, 0); return () => clearTimeout(id); }, []);
 
   if (!online) {
     return (

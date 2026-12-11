@@ -149,3 +149,103 @@ export const privacyPage = (contact) => `<!DOCTYPE html>
 <h2>Contact</h2>
 <p>${contact}</p>
 </main></body></html>`;
+
+/**
+ * The cook's page, opened from the invite link /c/CODE. Works in any phone browser, no app needed.
+ * First visit: joins with the code and keeps the sign-in in this browser. Later visits: shows today's menu.
+ */
+export function cookPage(dishes) {
+  return `<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#14281D"><title>Aahar · कुक</title>
+<style>
+  :root { --ground:#F4F6EF; --card:#FFFFFF; --text:#14281D; --sub:#4F5F55; --green:#1E6B45; --tint:#E3F0E6; --gold:#E9B82E; --border:#E2E7DA; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--ground); color:var(--text); font:16px/1.6 system-ui, -apple-system, "Noto Sans Devanagari", sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:20px 16px 48px; }
+  .hero { background:var(--text); color:#fff; border-radius:22px; padding:20px; margin-bottom:16px; }
+  .hero h1 { margin:0; font-size:26px; line-height:1.4; }
+  .hero p { margin:4px 0 0; color:#C9DDCB; font-size:14px; }
+  .bar { height:8px; background:#33503D; border-radius:4px; margin-top:14px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--gold); border-radius:4px; transition:width .4s; }
+  .home { font-weight:700; font-size:18px; margin:18px 4px 8px; }
+  .meal { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:16px; margin:10px 0; }
+  .meal.done { background:var(--tint); border:2px solid var(--green); }
+  .slot { color:var(--sub); font-size:13px; font-weight:600; }
+  .dish { font-size:20px; font-weight:700; line-height:1.45; margin:2px 0; }
+  .sides { color:var(--sub); font-size:14px; }
+  button { font:inherit; font-weight:700; width:100%; min-height:54px; margin-top:12px; border:0; border-radius:14px; background:var(--green); color:#fff; cursor:pointer; }
+  button.undo { background:#fff; color:var(--green); border:1px solid var(--green); }
+  .ok { display:flex; align-items:center; gap:10px; margin-top:12px; color:var(--green); font-weight:700; }
+  .ok b { width:30px; height:30px; border-radius:15px; background:var(--green); color:#fff; display:grid; place-items:center; }
+  .msg { background:var(--card); border-radius:18px; padding:20px; text-align:center; }
+  .err { color:#A3401F; }
+  .lang { float:right; background:#2B4535; color:#fff; border-radius:12px; padding:4px 10px; font-size:13px; border:0; width:auto; min-height:32px; margin:0; }
+</style></head>
+<body><main id="app"><div class="msg">लोड हो रहा है… Loading…</div></main>
+<script>
+const DISHES = ${JSON.stringify(dishes)};
+const SLOTS = [['breakfast','नाश्ता','Breakfast','8:00'],['lunch','दोपहर का खाना','Lunch','13:00'],['dinner','रात का खाना','Dinner','20:00']];
+const code = (location.pathname.split('/c/')[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const app = document.getElementById('app');
+let token = localStorage.getItem('aahar_cook') || '';
+let hi = localStorage.getItem('aahar_lang') !== 'en';
+let data = null;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const dish = (id) => (DISHES[id] ? (hi ? DISHES[id][1] : DISHES[id][0]) : id);
+const call = async (method, path, body) => {
+  const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw Object.assign(new Error('http'), { status: r.status });
+  return r.json();
+};
+const show = (html) => { app.innerHTML = html; };
+async function start() {
+  try {
+    if (code && localStorage.getItem('aahar_code') !== code) {
+      try {
+        const r = await call('POST', '/cook/join', { code });
+        token = r.token; localStorage.setItem('aahar_cook', token); localStorage.setItem('aahar_code', code);
+      } catch (e) {
+        if (!token) return show('<div class="msg"><h2>🔗</h2><p class="err">यह लिंक पुराना हो गया या पहले इस्तेमाल हो चुका है।<br>This link has expired or was already used.</p><p>परिवार से नया लिंक माँगें। Ask the family for a new link.</p></div>');
+      }
+    }
+    if (!token) return show('<div class="msg"><p>परिवार से Aahar का लिंक माँगें।<br>Ask the family for the Aahar link.</p></div>');
+    data = await call('GET', '/cook/today');
+    if (localStorage.getItem('aahar_lang') === null) hi = data.lang !== 'en';
+    render();
+  } catch (e) {
+    if (e.status === 401) { localStorage.removeItem('aahar_cook'); token = ''; return show('<div class="msg"><p class="err">फिर से जुड़ने के लिए परिवार से नया लिंक माँगें।<br>Please ask the family for a new link.</p></div>'); }
+    show('<div class="msg"><p class="err">इंटरनेट देखें। Check the internet.</p><button onclick="start()">फिर कोशिश करें · Try again</button></div>');
+  }
+}
+function render() {
+  let all = 0, done = 0;
+  const homes = data.homes.map((h) => {
+    const meals = SLOTS.filter(([s]) => h.menu && h.menu[s] && h.menu[s].length).map(([s, sh, se, time]) => {
+      const ids = h.menu[s]; const isDone = !!h.done[s]; all++; if (isDone) done++;
+      return '<div class="meal' + (isDone ? ' done' : '') + '"><div class="slot">' + (hi ? sh : se) + ' · ' + time + '</div>'
+        + '<div class="dish">' + esc(dish(ids[0])) + '</div>'
+        + (ids.length > 1 ? '<div class="sides">+ ' + ids.slice(1).map((x) => esc(dish(x))).join(', ') + '</div>' : '')
+        + (isDone
+          ? '<div class="ok"><b>✓</b>' + (hi ? 'बन गया' : 'Cooked') + '</div><button class="undo" onclick="mark(' + h.homeId + ',\\'' + s + '\\',false)">' + (hi ? 'वापस करें' : 'Undo') + '</button>'
+          : '<button onclick="mark(' + h.homeId + ',\\'' + s + '\\',true)">' + (hi ? '✓ बन गया' : '✓ Mark as cooked') + '</button>')
+        + '</div>';
+    }).join('');
+    return '<div class="home">🏠 ' + esc(h.name) + (h.people ? ' · ' + h.people + (hi ? ' लोग' : ' people') : '') + '</div>'
+      + (meals || '<div class="meal">' + (hi ? 'आज का मेनू नहीं है' : 'No menu for today') + '</div>');
+  }).join('');
+  show('<div class="hero"><button class="lang" onclick="flip()">' + (hi ? 'English' : 'हिन्दी') + '</button>'
+    + '<h1>' + (hi ? 'नमस्ते' : 'Hello') + (data.name ? ', ' + esc(data.name) : '') + '</h1>'
+    + '<p>' + (hi ? 'आज का मेनू' : "Today's menu") + ' · ' + done + '/' + all + (hi ? ' बना' : ' cooked') + '</p>'
+    + '<div class="bar"><i style="width:' + (all ? Math.round(done / all * 100) : 0) + '%"></i></div></div>' + homes);
+}
+async function mark(homeId, slot, value) {
+  const h = data.homes.find((x) => x.homeId === homeId);
+  h.done[slot] = value; render();
+  try { await call('POST', '/cook/homes/' + homeId + '/report', { done: { [slot]: value } }); }
+  catch (e) { h.done[slot] = !value; render(); alert(hi ? 'सेव नहीं हुआ, इंटरनेट देखें।' : 'Not saved. Check the internet.'); }
+}
+function flip() { hi = !hi; localStorage.setItem('aahar_lang', hi ? 'hi' : 'en'); render(); }
+start();
+</script></body></html>`;
+}

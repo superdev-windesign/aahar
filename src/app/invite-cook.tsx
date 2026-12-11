@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { menuText, whatsapp } from '../lib/actions';
-import { online } from '../lib/api';
+import { inviteLink, online } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { todayIndex, useStore, type Cook } from '../lib/store';
 import { createInvite } from '../lib/sync';
@@ -39,7 +39,8 @@ export default function InviteCook() {
   };
   const message = (k: string) => [
     hi ? `नमस्ते ${c.name.trim()}! आप हमारे घर के Aahar मेनू से जुड़ी हैं।` : `Hello ${c.name.trim()}! You are added to our Aahar menu.`,
-    k ? (hi ? `Aahar ऐप खोलें, "मैं कुक हूँ" दबाएं और यह कोड डालें: ${k}` : `Open the Aahar app, tap "I am a cook" and enter this code: ${k}`) : '',
+    k ? (hi ? `आज का मेनू देखने और खाना बनने पर ✓ लगाने के लिए यह लिंक खोलें:\n${inviteLink(k)}` : `Open this link to see today's menu and mark each meal when it is cooked:\n${inviteLink(k)}`) : '',
+    k ? (hi ? `(Aahar ऐप में भी यह कोड डाल सकती हैं: ${k})` : `(Or enter this code in the Aahar app: ${k})`) : '',
     day ? menuText(day, hi) : '',
   ].filter(Boolean).join('\n\n');
 
@@ -47,7 +48,7 @@ export default function InviteCook() {
     <Screen back title={t('Add your cook')}
       footer={(
         <>
-          <Btn title={busy ? '…' : 'Send invite on WhatsApp'} disabled={!ok || busy} onPress={async () => { const k = await prepare(); if (k !== null) whatsapp(message(k), c.phone); }} />
+          <Btn title={busy ? '…' : 'Send invite link on WhatsApp'} disabled={!ok || busy} onPress={async () => { const k = await prepare(); if (k !== null) whatsapp(message(k), c.phone); }} />
           <Btn kind="link" title="Show a QR code instead" disabled={!ok || busy} onPress={async () => { const k = await prepare(); if (k !== null) setQr(true); }} />
         </>
       )}>
@@ -70,16 +71,17 @@ export default function InviteCook() {
       {error ? <T style={{ color: C.nonveg }}>{error}</T> : null}
       {code ? (
         <Card style={{ alignItems: 'center' }}>
-          <T v="label">Her join code, valid 7 days</T>
-          <T style={{ fontFamily: F.head, fontSize: 32, letterSpacing: 4 }}>{code}</T>
+          <T v="label">Her invite link, valid 7 days</T>
+          <T style={{ fontFamily: F.semi, color: C.green, textAlign: 'center' }}>{inviteLink(code)}</T>
+          <T v="sub">Code: {code}</T>
         </Card>
       ) : null}
       {qr && (
         <Card style={{ alignItems: 'center' }}>
           <View style={{ padding: 8, backgroundColor: '#FFFFFF' }}>
-            <QRCode value={code || message('').slice(0, 300)} size={180} />
+            <QRCode value={code ? inviteLink(code) : message('').slice(0, 300)} size={180} />
           </View>
-          <T v="sub">{code ? 'She can scan this and type the code it shows.' : 'Scanning shows the invite text.'}</T>
+          <T v="sub">{code ? 'She scans this with her phone camera and the menu opens.' : 'Scanning shows the invite text.'}</T>
         </Card>
       )}
       {c.via === 'whatsapp' && <T v="sub">You forward the menu to her on WhatsApp each morning. She does not need the app.</T>}

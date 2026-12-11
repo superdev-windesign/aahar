@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { mountAdmin } from './admin.js';
-import { privacyPage } from './pages.js';
+import { readFileSync } from 'node:fs';
+import { cookPage, privacyPage } from './pages.js';
+
+const COOK_PAGE = cookPage(JSON.parse(readFileSync(new URL('./dishes.json', import.meta.url), 'utf8')));
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('base64url');
@@ -277,6 +280,8 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
   const contact = privacyContact
     ? `Questions, or a request about your data: <a href="mailto:${esc(privacyContact)}">${esc(privacyContact)}</a>.`
     : 'Questions, or a request about your data: ask the person who invited you to the pilot.';
+  // Invite link for a cook: opens her page in any browser. The code in the address joins her on first visit.
+  app.get(['/c', '/c/:code'], (req, res) => res.type('html').set('Cache-Control', 'no-store').send(COOK_PAGE));
   app.get('/privacy', (req, res) => res.type('html').send(privacyPage(contact)));
   mountAdmin(app, { q, wrap, limit, adminKey });
 

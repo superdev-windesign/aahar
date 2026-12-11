@@ -155,3 +155,10 @@ async function callKey(app, path, key) {
     return { status: r.status, body: await r.json() };
   } finally { server.close(); }
 }
+
+test('cook invite link serves the cook page with dish names', async () => {
+  const r = await fetchText(createApp(noDb), '/c/AB12CD');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /Aahar · कुक/);
+  assert.match(r.text, /"poha":\["Vegetable poha"/);
+});
