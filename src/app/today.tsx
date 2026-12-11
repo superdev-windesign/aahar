@@ -12,9 +12,9 @@ import { dishesNutrition } from '../lib/nutrition';
 import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
 import { C, F, ON_DARK, R } from '../theme';
-import { Dish, DishPhoto } from '../ui/Dish';
+import { DishPhoto } from '../ui/Dish';
 import { Need } from '../ui/Need';
-import { Btn, Card, Empty, Hero, Icon, IconBtn, Mark, Ring, Rise, Row, Screen, Section, T, Tag } from '../ui/kit';
+import { Btn, Card, Empty, Hero, Icon, IconBtn, Mark, Ring, Rise, Row, Screen, Section, T, Tag, Badge, Press } from '../ui/kit';
 
 export default function Today() {
   const t = useT();
@@ -76,45 +76,72 @@ export default function Today() {
         const isNext = slot === next;
         const isDone = !!done[`${date}:${slot}`];
         const swap = () => router.push({ pathname: '/swap', params: { day: d, slot } });
+        const who = cook ? cook.name.charAt(0).toUpperCase() + cook.name.slice(1) : '';
+        if (!main) {
+          return (
+            <Rise key={slot} i={si + 1}>
+              <Press onPress={swap} label={`${t('Add a dish')}: ${t(SLOT_EN[slot])}`} style={st.addMeal}>
+                <Badge name="plus" />
+                <View style={{ flex: 1 }}>
+                  <T v="label">{t(SLOT_EN[slot])} · {SLOT_TIME[slot]}</T>
+                  <T style={{ fontFamily: F.semi, color: C.green }}>{t('Add a dish')}</T>
+                </View>
+              </Press>
+            </Rise>
+          );
+        }
         return (
           <Rise key={slot} i={si + 1}>
-          <Card label={main ? name(main) : t('Add a dish')} onPress={main ? () => router.push(`/recipe/${main.id}`) : swap}
-            style={[isNext && !isDone ? { borderColor: C.green, borderWidth: 2 } : undefined, isDone && { opacity: 0.75 }]}
-            side={
-              <View style={{ alignItems: 'center' }}>
-                <IconBtn name={main ? 'swap' : 'plus'} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} color={C.green} onPress={swap} />
-              </View>
-            }>
-            {isNext && !isDone && main && (
-              <View style={{ borderRadius: R.md, overflow: 'hidden', marginBottom: 4 }}>
-                <DishPhoto recipe={main} height={150} />
-              </View>
-            )}
-            <Row style={{ alignItems: 'flex-start' }}>
-              {!(isNext && !isDone && main) && <Dish recipe={main} size={60} />}
-              <View style={{ flex: 1, gap: 4 }}>
-                <Row style={{ gap: 6 }}>
-                  {main && <Mark nonVeg={mealNonVeg(meal)} />}
-                  <T v="label" numberOfLines={1}>{t(SLOT_EN[slot])} · {SLOT_TIME[slot]}</T>
-                  {isDone ? <Row style={{ gap: 3 }}><Icon name="done" size={14} color={C.green} weight="fill" /><T style={{ color: C.green, fontSize: 12, fontFamily: F.semi }}>{t('cooked')}</T></Row> : isNext && <View style={{ backgroundColor: C.green, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1 }}>
-                    <T style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 16, fontFamily: F.semi }}>{t('Up next')}</T>
-                  </View>}
-                </Row>
-                <T style={{ fontFamily: F.semi, fontSize: isNext ? 18 : 16, lineHeight: isNext ? 24 : 21 }}>{main ? name(main) : t('Add a dish')}</T>
-                {meal.length > 1 && (
-                  <Row style={{ gap: 4, flexWrap: 'wrap' }}>
-                    {meal.slice(1).map((id) => BY_ID[id] && (
-                      <View key={id} style={{ backgroundColor: C.ground, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
-                        <T v="sub" style={{ fontSize: 12 }}>{name(BY_ID[id])}</T>
-                      </View>
-                    ))}
+            <View style={[st.meal, isNext && !isDone && st.mealNext, isDone && st.mealDone]}>
+              <Press onPress={() => router.push(`/recipe/${main.id}`)} label={name(main)}>
+                <View>
+                  <DishPhoto recipe={main} height={isNext && !isDone ? 190 : 150} />
+                  <View style={st.slotPill}>
+                    <T style={{ fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: C.text }}>{t(SLOT_EN[slot])} · {SLOT_TIME[slot]}</T>
+                  </View>
+                  {isDone ? (
+                    <View style={[st.corner, { backgroundColor: C.green }]}>
+                      <Icon name="check" size={14} color="#FFFFFF" weight="bold" />
+                      <T style={{ fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: '#FFFFFF' }}>{t('Cooked')}</T>
+                    </View>
+                  ) : isNext ? (
+                    <View style={[st.corner, { backgroundColor: C.turmeric }]}>
+                      <Icon name="clock" size={14} color={C.text} weight="bold" />
+                      <T style={{ fontFamily: F.semi, fontSize: 12, lineHeight: 16, color: C.text }}>{t('Up next')}</T>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={{ padding: 14, gap: 6 }}>
+                  <Row style={{ gap: 8 }}>
+                    <Mark nonVeg={mealNonVeg(meal)} />
+                    <T style={{ flex: 1, fontFamily: F.semi, fontSize: isNext ? 19 : 17, lineHeight: isNext ? 25 : 23 }}>{name(main)}</T>
                   </Row>
-                )}
-                {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{main.time} min · {Math.round(n.kcal)} kcal · {Math.round(n.p)} g protein</T>}
-                <Need meal={meal} />
-              </View>
-            </Row>
-          </Card>
+                  {meal.length > 1 && (
+                    <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+                      {meal.slice(1).map((id) => BY_ID[id] && (
+                        <View key={id} style={st.side}><T v="sub" style={{ fontSize: 12, lineHeight: 16 }}>+ {name(BY_ID[id])}</T></View>
+                      ))}
+                    </Row>
+                  )}
+                  {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{main.time} min · {Math.round(n.kcal)} kcal · {Math.round(n.p)} g {t('protein')}</T>}
+                  {!isDone && <Need meal={meal} />}
+                </View>
+              </Press>
+              {isDone ? (
+                <View style={st.doneBox}>
+                  <View style={st.doneTick}><Icon name="check" size={18} color="#FFFFFF" weight="bold" /></View>
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontFamily: F.semi, color: C.green }}>{who ? `${who} ${t('has cooked this')}` : t('This meal is cooked')}</T>
+                    <T v="sub" style={{ fontSize: 12 }}>{t('Marked done in the cook view')}</T>
+                  </View>
+                </View>
+              ) : (
+                <Press onPress={swap} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} style={st.swapBtn}>
+                  <Icon name="swap" size={18} color={C.green} weight="bold" />
+                  <T style={{ fontFamily: F.semi, color: C.green }}>{t('Swap this dish')}</T>
+                </Press>
+              )}
+            </View>
           </Rise>
         );
       })}
@@ -193,6 +220,16 @@ export default function Today() {
 }
 
 const st = StyleSheet.create({
+  meal: { backgroundColor: C.card, borderRadius: R.xl, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: C.border },
+  mealNext: { borderColor: C.green, borderWidth: 2 },
+  mealDone: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },
+  slotPill: { position: 'absolute', left: 10, top: 10, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  corner: { position: 'absolute', right: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  side: { backgroundColor: C.ground, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  swapBtn: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 14, marginBottom: 14, borderRadius: R.md, borderWidth: 1, borderStyle: 'dashed', borderColor: '#9FC7AA', backgroundColor: '#F3F9F4' },
+  doneBox: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 14, marginBottom: 14, padding: 12, borderRadius: R.md, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.green },
+  doneTick: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  addMeal: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: R.xl, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#9FC7AA', backgroundColor: '#F3F9F4' },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
   avatarDot: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: C.card },
   finished: { gap: 8, padding: 12, borderRadius: R.md, backgroundColor: C.turmericTint },
