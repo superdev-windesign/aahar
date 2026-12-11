@@ -19,6 +19,8 @@ type State = {
   finished: string[]; have: string[]; faiths: string[]; custom: Recipe[]; links: Record<string, string>;
   /** Server sign-in for this family, and for a cook using this phone. */
   homeToken: string; cookToken: string;
+  /** The cook's own name and mobile number, when this phone is a cook's. */
+  cookProfile: { name: string; phone: string } | null;
   /** Whether first launch already looked for an invite code carried through the Play Store. */
   installChecked: boolean;
   /** Google account this family signed in with, if any. */
@@ -49,7 +51,7 @@ const emptyWeek = (): Day[] => Array.from({ length: 7 }, () => ({ breakfast: [],
 const initial: State = {
   onboarded: false, lang: 'en', prefs: DEFAULT_PREFS, week: [], weekStart: '', seed: 1,
   cook: null, cookCardHidden: false, cookSeen: '', done: {}, finished: [], have: [],
-  faiths: ['Hindu', 'Punjabi'], custom: [], links: {}, homeToken: '', cookToken: '', installChecked: false, googleEmail: '', cookRemind: -1,
+  faiths: ['Hindu', 'Punjabi'], custom: [], links: {}, homeToken: '', cookToken: '', cookProfile: null, installChecked: false, googleEmail: '', cookRemind: -1,
   familyId: 'f1', familyName: '', homeId: 0, families: [],
 };
 /** The open family, packed up to sit in families. */

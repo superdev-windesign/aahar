@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { api, ApiError, online } from '../../lib/api';
 import { codeFromClipboard } from '../../lib/installInvite';
+import { sendCookProfile } from '../../lib/sync';
 import { useStore } from '../../lib/store';
 import { C, F } from '../../theme';
 import { Btn, Field, Screen, T } from '../../ui/kit';
@@ -19,6 +20,7 @@ export default function CookJoin() {
     try {
       const r = await api<{ token: string }>('POST', '/cook/join', { code: given ?? clean }, cookToken || undefined);
       set({ cookToken: r.token });
+      sendCookProfile();
       router.replace('/cook');
     } catch (e) {
       setError(e instanceof ApiError && e.status === 404 ? 'यह कोड सही नहीं है या पुराना हो गया। This code is wrong or expired.' : 'इंटरनेट देखें। Check the internet.');

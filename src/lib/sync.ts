@@ -3,7 +3,7 @@ import { iso } from './dates';
 import { useStore, type Cook } from './store';
 
 type HomeStatus = {
-  cooks: { id: number; name: string; lang: 'hi' | 'en'; canReport: boolean }[];
+  cooks: { id: number; name: string; lang: 'hi' | 'en'; phone?: string; canReport: boolean }[];
   today: { cookId: number; seenAt: string | null; done: Record<string, boolean>; finished: string[] }[];
 };
 
@@ -44,6 +44,12 @@ export async function refreshHome() {
   s.set({ finished, cookSeen: seen ? iso(new Date()) : s.cookSeen });
   if (!r.cooks.length && s.cook) s.set({ cook: { ...s.cook, linked: false } });
   if (r.cooks.length && s.cook && !s.cook.linked) s.set({ cook: { ...s.cook, linked: true } });
+  // The name and number she gave herself in her lobby replace what the family typed.
+  const own = r.cooks[0];
+  const c = useStore.getState().cook;
+  if (own && c && own.phone && (own.phone !== c.phone.replace(/\D/g, '') || own.name !== c.name)) {
+    s.set({ cook: { ...c, name: own.name, phone: own.phone } });
+  }
 }
 
 export async function createInvite(c: Cook): Promise<string> {
@@ -125,4 +131,11 @@ export async function renameFamily(name: string) {
   useStore.getState().set({ familyName: name });
   const { homeToken: token } = useStore.getState();
   if (online && token) await api('PUT', '/homes/me/name', { name }, token).catch(() => {});
+}
+
+/** Sends the cook's name and number to the server, so the families she cooks for see them. */
+export async function sendCookProfile() {
+  const { cookToken, cookProfile } = useStore.getState();
+  if (!online || !cookToken || !cookProfile) return;
+  await api('PUT', '/cook/me', cookProfile, cookToken).catch(() => {});
 }

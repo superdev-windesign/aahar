@@ -122,11 +122,11 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
 
   app.get('/homes/me', auth('family'), wrap(async (req, res) => {
     const [h] = await q('SELECT id, name, prefs, week, week_start FROM homes WHERE id = ?', [req.owner]);
-    const cooks = await q('SELECT c.id, c.name, c.lang, hc.can_report FROM cooks c JOIN home_cooks hc ON hc.cook_id = c.id WHERE hc.home_id = ?', [req.owner]);
+    const cooks = await q('SELECT c.id, c.name, c.lang, c.phone, hc.can_report FROM cooks c JOIN home_cooks hc ON hc.cook_id = c.id WHERE hc.home_id = ?', [req.owner]);
     const reports = await q('SELECT cook_id, seen_at, done, finished FROM reports WHERE home_id = ? AND day = ?', [req.owner, today()]);
     res.json({
       id: h.id, name: h.name, prefs: json(h.prefs), week: json(h.week), weekStart: h.week_start,
-      cooks: cooks.map((c) => ({ id: c.id, name: c.name, lang: c.lang, canReport: !!c.can_report })),
+      cooks: cooks.map((c) => ({ id: c.id, name: c.name, lang: c.lang, phone: c.phone ?? '', canReport: !!c.can_report })),
       today: reports.map((r) => ({ cookId: r.cook_id, seenAt: r.seen_at, done: json(r.done) ?? {}, finished: json(r.finished) ?? [] })),
     });
   }));
@@ -293,6 +293,15 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
   }));
 
   /** Cook erases herself: links to every home, reports, sign-ins and usage log. */
+  /** The cook's own name and mobile number, from her lobby. */
+  app.put('/cook/me', auth('cook'), wrap(async (req, res) => {
+    const { name: n, phone } = req.body ?? {};
+    const digits = String(phone ?? '').replace(/\D/g, '');
+    if (!name(n) || digits.length < 10 || digits.length > 13) return res.status(400).json({ error: 'name and a 10-digit mobile number required' });
+    await q('UPDATE cooks SET name = ?, phone = ? WHERE id = ?', [n.trim(), digits, req.owner]);
+    res.json({ ok: true });
+  }));
+
   app.delete('/cook/me', auth('cook'), wrap(async (req, res) => {
     await q("DELETE FROM events WHERE role = 'cook' AND owner_id = ?", [req.owner]);
     await q("DELETE FROM tokens WHERE role = 'cook' AND owner_id = ?", [req.owner]);

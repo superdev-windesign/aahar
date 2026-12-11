@@ -13,11 +13,13 @@ import { useState } from 'react';
 import { api, ApiError, online } from '../../lib/api';
 import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
+import { sendCookProfile } from '../../lib/sync';
 
 export default function CookHomes() {
   const { homes: all_, name, hi, signedIn, error, loading, refresh } = useCookData();
   // A cook's own phone with no home joined yet: the lobby greets her and offers the code box.
   const familyPhone = useStore((s) => s.onboarded);
+  const profile = useStore((s) => s.cookProfile);
   const waiting = !signedIn && !familyPhone && online;
   const homes = waiting ? [] : all_;
   const dish = (id: string) => (hi ? BY_ID[id].hi : BY_ID[id].name);
@@ -47,7 +49,7 @@ export default function CookHomes() {
       footer={signedIn
         ? <Btn kind="link" title={hi ? 'एक और घर जोड़ें' : 'Add another home'} onPress={() => router.push('/cook/join')} />
         : <Btn kind="link" title={hi ? 'परिवार वाले हिस्से पर जाएं' : 'Go to the family side'} onPress={() => router.dismissTo('/')} />}>
-      {waiting && <JoinCard hi={hi} onJoined={refresh} />}
+      {(waiting || (signedIn && !profile)) && <ProfileOrJoin hi={hi} waiting={waiting} serverName={name} onJoined={refresh} />}
       {!waiting && (() => {
         const all = homes.flatMap((h) => SLOTS.filter((sl) => h.menu?.[sl].length).map((sl) => !!h.done[sl]));
         const doneN = all.filter(Boolean).length;
@@ -55,7 +57,7 @@ export default function CookHomes() {
         return (
           <Hero>
             <View style={{ flex: 1, gap: 4 }}>
-              <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते' : 'Hello'}{name ? `, ${name}` : ''}</T>
+              <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते' : 'Hello'}{(profile?.name || name) ? `, ${profile?.name || name}` : ''}</T>
               <T style={{ fontFamily: F.hi, color: '#C9DDCB', fontSize: 14, lineHeight: 20 }}>
                 {homes.length > 1 ? (hi ? `आज ${homes.length} घरों में खाना` : `${homes.length} homes today`) : (hi ? 'आज का खाना तैयार है' : "Today's menu is ready")}
               </T>
@@ -131,31 +133,61 @@ export default function CookHomes() {
   );
 }
 
-/** In the lobby when no family has joined her yet: open the family's link, or type its code here. */
-function JoinCard({ hi, onJoined }: { hi: boolean; onJoined: () => void }) {
+/**
+ * The cook's first stop in her lobby: her name and mobile number (saved on this phone, and on the
+ * server once a family has joined her), then, while no family has joined her, the code box.
+ */
+function ProfileOrJoin({ hi, waiting, serverName, onJoined }: { hi: boolean; waiting: boolean; serverName: string; onJoined: () => void }) {
+  const profile = useStore((s) => s.cookProfile);
+  const [pName, setPName] = useState(profile?.name || serverName || '');
+  const [phone, setPhone] = useState(profile?.phone ?? '');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const phoneOk = phone.replace(/\D/g, '').length >= 10;
+
+  const saveProfile = () => {
+    useStore.getState().set({ cookProfile: { name: pName.trim(), phone: phone.replace(/\D/g, '') } });
+    haptic.done();
+    sendCookProfile();
+  };
   const join = async () => {
     setBusy(true); setError('');
     try {
       const r = await api<{ token: string }>('POST', '/cook/join', { code: clean });
       useStore.getState().set({ cookToken: r.token });
+      await sendCookProfile();
       haptic.done(); onJoined();
     } catch (e) {
       haptic.no();
       setError(e instanceof ApiError && e.status === 404 ? (hi ? 'यह कोड सही नहीं है या पुराना हो गया।' : 'This code is wrong or expired.') : (hi ? 'इंटरनेट देखें।' : 'Check the internet.'));
     } finally { setBusy(false); }
   };
+
+  if (!profile) {
+    return (
+      <Rise>
+        <View style={st.welcome}>
+          <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते! 🙏' : 'Hello! 🙏'}</T>
+          <T style={st.welcomeText}>{hi ? 'Aahar में आपका स्वागत है। पहले अपना नाम और मोबाइल नंबर बताइए, ताकि परिवार आपको पहचान सके।' : 'Welcome to Aahar. First tell us your name and mobile number, so the family knows it is you.'}</T>
+        </View>
+        <Card style={{ gap: 10, marginTop: 12 }}>
+          <Field label={hi ? 'आपका नाम' : 'Your name'} value={pName} onChangeText={setPName} autoComplete="name" />
+          <Field label={hi ? 'आपका मोबाइल नंबर' : 'Your mobile number'} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={15} autoComplete="tel" />
+          <T v="sub" style={{ fontSize: 12 }}>{hi ? 'यह नंबर सिर्फ़ उन परिवारों को दिखेगा जिनके लिए आप खाना बनाती हैं।' : 'Only the families you cook for see this number.'}</T>
+          <Btn title={hi ? 'आगे बढ़ें' : 'Continue'} disabled={!pName.trim() || !phoneOk} onPress={saveProfile} />
+        </Card>
+      </Rise>
+    );
+  }
+  if (!waiting) return null;
   return (
     <Rise>
-      <Hero style={{ gap: 6 }}>
-        <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते!' : 'Hello!'}</T>
-        <T style={{ fontFamily: F.hi, color: '#C9DDCB', fontSize: 14, lineHeight: 22 }}>
-          {hi ? 'जिस परिवार के लिए आप खाना बनाती हैं, उनसे Aahar का लिंक माँगें। लिंक खोलते ही उनका आज का मेनू यहाँ दिखेगा।' : 'Ask the family you cook for to send their Aahar link. Open it and their menu for today shows here.'}
-        </T>
-      </Hero>
+      <View style={st.welcome}>
+        <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? `नमस्ते, ${profile.name}!` : `Hello, ${profile.name}!`}</T>
+        <T style={st.welcomeText}>{hi ? 'जिस परिवार के लिए आप खाना बनाती हैं, उनसे Aahar का लिंक माँगें। लिंक खोलते ही उनका आज का मेनू यहाँ दिखेगा।' : 'Ask the family you cook for to send their Aahar link. Open it and their menu for today shows here.'}</T>
+      </View>
       <Card style={{ gap: 10, marginTop: 12 }}>
         <Row style={{ gap: 10 }}>
           <Icon name="link" size={20} color={C.green} />
@@ -165,11 +197,14 @@ function JoinCard({ hi, onJoined }: { hi: boolean; onJoined: () => void }) {
         {error ? <T style={{ color: C.nonveg }}>{error}</T> : null}
         <Btn title={busy ? '…' : hi ? 'जुड़ें' : 'Join'} disabled={clean.length !== 6 || busy} onPress={join} />
       </Card>
+      <Btn kind="link" title={hi ? 'नाम या नंबर बदलें' : 'Change name or number'} onPress={() => useStore.getState().set({ cookProfile: null })} />
     </Rise>
   );
 }
 
 const st = StyleSheet.create({
+  welcome: { backgroundColor: C.text, borderRadius: 20, padding: 18, gap: 6 },
+  welcomeText: { fontFamily: F.hi, color: '#C9DDCB', fontSize: 15, lineHeight: 24 },
   nextPill: { alignSelf: 'flex-start', backgroundColor: C.turmericTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4 },
   homeHead: { gap: 12, padding: 14, backgroundColor: C.card, borderBottomWidth: 1, borderColor: C.border },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },

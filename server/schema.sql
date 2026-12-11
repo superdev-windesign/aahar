@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS cooks (
   lang VARCHAR(8) NOT NULL DEFAULT 'hi',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- The cook's own mobile number, which she gives in her lobby. Shown only to families she cooks for.
+ALTER TABLE cooks ADD COLUMN IF NOT EXISTS phone VARCHAR(20) NULL;
 CREATE TABLE IF NOT EXISTS home_cooks (
   home_id INT NOT NULL REFERENCES homes(id) ON DELETE CASCADE,
   cook_id INT NOT NULL REFERENCES cooks(id) ON DELETE CASCADE,

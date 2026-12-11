@@ -190,3 +190,7 @@ test('family routes need a family sign-in', async () => {
     assert.equal((await call(app, m, p, m === 'GET' ? null : { name: 'x' })).status, 401, `${m} ${p}`);
   }
 });
+
+test('a cook saving her name and number needs her sign-in', async () => {
+  assert.equal((await call(createApp(noDb), 'PUT', '/cook/me', { name: 'Sunita', phone: '9876543210' })).status, 401);
+});
