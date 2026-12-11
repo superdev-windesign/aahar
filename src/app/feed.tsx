@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { haptic } from '../lib/haptics';
 import { ING } from '../data/ingredients';
-import { RECIPES, type Recipe } from '../data/recipes';
+import { ALL_RECIPES, NEW_IDS, type Recipe } from '../data/recipes';
 import { useDishName, useT } from '../lib/i18n';
 import { recipeNutrition } from '../lib/nutrition';
 import { allowed, isNonVeg } from '../lib/planner';
@@ -13,7 +13,7 @@ import { DishPhoto } from '../ui/Dish';
 import { Empty, Icon, Mark, Press, Rise, Row, Screen, T, type IconName } from '../ui/kit';
 
 const FILTERS: [string, IconName, (r: Recipe) => boolean][] = [
-  ['For you', 'sparkle', () => true], ['High protein', 'strong', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', 'bolt', (r) => r.time <= 20],
+  ['For you', 'sparkle', () => true], ['New dishes', 'star', (r) => NEW_IDS.has(r.id)], ['High protein', 'strong', (r) => recipeNutrition(r).p >= 15], ['Under 20 min', 'bolt', (r) => r.time <= 20],
   ['Millets', 'grain', (r) => r.items.some(([i]) => i === 'bajra' || i === 'jowar')],
 ];
 
@@ -27,20 +27,21 @@ export default function Feed() {
   const [focus, setFocus] = useState(false);
   const pickFilter = (l: string) => { if (l !== filter) haptic.select(); setFilter(l); };
   const [week] = useState(() => Math.floor(Date.now() / 6.048e8));
-  const fits = (r: Recipe) => r.role !== 'staple' && r.role !== 'side' && [0, 1, 2, 3, 4, 5, 6].some((d) => allowed(r, prefs, d));
+  const fits = (r: Recipe) => (NEW_IDS.has(r.id) || (r.role !== 'staple' && r.role !== 'side')) && [0, 1, 2, 3, 4, 5, 6].some((d) => allowed(r, prefs, d));
   const test = FILTERS.find(([l]) => l === filter)![2];
-  const fit = RECIPES.filter((r) => fits(r) && test(r));
+  const fit = ALL_RECIPES.filter((r) => fits(r) && test(r));
   // A different set each week, from the bundled recipes.
   const pick = (list: Recipe[], n: number, shift = 0) => (list.length <= n ? list : Array.from({ length: n }, (_, i) => list[(week * n + shift + i) % list.length]));
-  const picks = pick(fit, 7);
-  const quick = pick(RECIPES.filter((r) => fits(r) && r.time <= 20), 6, 3);
+  const picks = filter === 'New dishes' ? fit : pick(fit, 7);
+  const fresh = pick(ALL_RECIPES.filter((r) => NEW_IDS.has(r.id) && fits(r)), 8, 5);
+  const quick = pick(ALL_RECIPES.filter((r) => fits(r) && r.time <= 20), 6, 3);
   const inWeek = new Set(plan.flatMap((d) => Object.values(d).flat()));
   const add = (r: Recipe) => router.push({ pathname: '/week', params: { add: r.id } });
   const open = (r: Recipe) => router.push(`/recipe/${r.id}`);
   const [hero, ...rest] = picks;
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hay = (r: Recipe) => [r.name, r.hi, r.cuisine, ...r.items.map(([i]) => `${ING[i]?.name ?? ''} ${ING[i]?.hi ?? ''}`)].join(' ').toLowerCase();
-  const found = words.length ? RECIPES.filter((r) => fits(r) && words.every((w) => hay(r).includes(w))) : [];
+  const found = words.length ? ALL_RECIPES.filter((r) => fits(r) && words.every((w) => hay(r).includes(w))) : [];
   const stats = (r: Recipe) => { const n = recipeNutrition(r); return `${r.time} min · ${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g ${t('protein')}`; };
 
   const row = (r: Recipe, i: number) => (
@@ -49,7 +50,7 @@ export default function Feed() {
             <Press onPress={() => open(r)} label={name(r)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <View style={{ width: 104 }}><DishPhoto recipe={r} height={104} radius={14} /></View>
               <View style={{ flex: 1, gap: 4 }}>
-                <Row style={{ gap: 6 }}><Mark nonVeg={isNonVeg(r)} /><T v="label" style={{ textTransform: 'capitalize' }}>{r.cuisine}</T></Row>
+                <Row style={{ gap: 6 }}><Mark nonVeg={isNonVeg(r)} /><T v="label" style={{ textTransform: 'capitalize', flexShrink: 1 }} numberOfLines={1}>{r.cuisine}</T>{NEW_IDS.has(r.id) && <View style={st.newTag}><T style={{ fontFamily: F.semi, fontSize: 10, lineHeight: 14, color: C.turmericText }}>{t('NEW')}</T></View>}</Row>
                 <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 16, lineHeight: 21 }}>{name(r)}</T>
                 <T v="sub" style={{ fontSize: 12 }}>{stats(r)}</T>
               </View>
@@ -118,6 +119,27 @@ export default function Feed() {
         </Rise>
       )}
 
+      {filter === 'For you' && fresh.length > 0 && (
+        <>
+          <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+            <Row style={{ gap: 8, flex: 1 }}><Icon name="star" size={22} color={C.turmeric} weight="fill" /><T v="h2" style={{ marginTop: 0 }}>{t('New dishes')}</T></Row>
+            <Pressable accessibilityRole="button" onPress={() => pickFilter('New dishes')} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <T style={{ color: C.green, fontFamily: F.semi }}>{t('See all')} ({NEW_IDS.size})</T>
+            </Pressable>
+          </Row>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={162} decelerationRate="fast" style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
+            {fresh.map((r) => (
+              <Press key={r.id} onPress={() => open(r)} label={name(r)} style={st.mini}>
+                <DishPhoto recipe={r} height={110} radius={14} />
+                <View style={st.timePill}><T style={{ fontFamily: F.semi, fontSize: 11, color: C.text }}>{r.time} min</T></View>
+                <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 14, lineHeight: 19, marginTop: 8 }}>{name(r)}</T>
+                <T v="sub" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, textTransform: 'capitalize' }}>{r.cuisine}</T>
+              </Press>
+            ))}
+          </ScrollView>
+        </>
+      )}
+
       {filter === 'For you' && quick.length > 0 && (
         <>
           <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
@@ -135,7 +157,7 @@ export default function Feed() {
         </>
       )}
 
-      {rest.length > 0 && <T v="h2">{t('More to try')}</T>}
+      {rest.length > 0 && <T v="h2">{filter === 'New dishes' ? `${t('All new dishes')} · ${picks.length}` : t('More to try')}</T>}
       {rest.map(row)}
       </>}
     </Screen>
@@ -158,6 +180,7 @@ const st = StyleSheet.create({
   add: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.green, justifyContent: 'center' },
   addLight: { backgroundColor: '#FFFFFF' },
   added: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.tint, justifyContent: 'center' },
+  newTag: { backgroundColor: C.turmericTint, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   mini: { width: 150, borderRadius: 14, borderCurve: 'continuous' },
   timePill: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
   card: { backgroundColor: C.card, borderRadius: R.xl, borderCurve: 'continuous', padding: 10, gap: 6, ...LIFT, shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },

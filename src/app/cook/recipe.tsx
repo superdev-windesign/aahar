@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { ING } from '../../data/ingredients';
-import { BY_ID, METHODS, METHODS_HI } from '../../data/recipes';
+import { BY_ID, METHODS, METHODS_HI, STEPS } from '../../data/recipes';
 import { speak } from '../../lib/actions';
 import { useCookData } from '../../lib/cook';
 import { formatQty } from '../../lib/ration';
@@ -25,7 +25,7 @@ export default function CookRecipe() {
   const people = home ? home.portions ?? home.people : 1;
   const name = hi ? r.hi : r.name;
   const ing = (i: string) => (hi ? ING[i].hi : ING[i].name);
-  const steps = (hi ? METHODS_HI : METHODS)[r.method] ?? [];
+  const steps = (hi ? METHODS_HI[r.method] : STEPS[r.id] ?? METHODS[r.method]) ?? [];
   const done = step >= steps.length;
   const say = (text: string) => speak(text, hi);
   const font = hi ? F.hi : F.body;

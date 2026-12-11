@@ -63,6 +63,12 @@ coconut|Coconut|नारियल|350|3|15|33|9|nuts|veg|200|g|
 gur|Jaggery|गुड़|383|0|98|0|0|other|spice|500|g|
 oil|Cooking oil|खाने का तेल|900|0|0|100|0|oil|oil|1000|ml|
 ghee|Ghee|घी|900|0|0|100|0|oil|oil|500|g|dairy
+urad|Urad dal|उड़द दाल|340|25|59|2|18|pulse|dal|500|g|
+cashew|Cashews|काजू|575|18|30|46|3|nuts|dal|200|g|
+sabudana|Sabudana|साबूदाना|355|0|88|0|1|cereal|grain|500|g|
+semiya|Vermicelli|सेवई|350|11|74|1|3|cereal|grain|400|g|gluten
+maida|Maida|मैदा|350|10|74|1|3|cereal|grain|1000|g|gluten
+sugar|Sugar|चीनी|400|0|100|0|0|other|spice|1000|g|
 `;
 /** Edible weight of one egg or banana, for nutrition. */
 export const PIECE_G: Record<string, number> = { egg: 50, banana: 100 };

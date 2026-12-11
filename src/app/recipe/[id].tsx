@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ING } from '../../data/ingredients';
-import { BY_ID, METHODS } from '../../data/recipes';
+import { BY_ID, METHODS, STEPS } from '../../data/recipes';
 import { whatsapp } from '../../lib/actions';
 import { useDishName, useT } from '../../lib/i18n';
 import { recipeNutrition } from '../../lib/nutrition';
@@ -91,8 +91,8 @@ export default function RecipeScreen() {
         </>
       ) : <T v="sub">Nutrition is not worked out for your own dishes yet.</T>}
       <Btn kind="outline" title={t('Watch the video')} onPress={() => Linking.openURL(video)} />
-      {METHODS[r.method] && (() => {
-        const steps = METHODS[r.method];
+      {(STEPS[r.id] ?? METHODS[r.method]) && (() => {
+        const steps = STEPS[r.id] ?? METHODS[r.method];
         return (
           <>
             <Row style={{ marginTop: 6 }}>

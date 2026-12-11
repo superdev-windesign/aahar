@@ -1,3 +1,4 @@
+import { MORE_ROWS, STEPS } from './more';
 // Starter recipes. Quantities are per adult serving (g, ml or pieces). To be checked by a cook and dietitian.
 export type Role = 'breakfast' | 'main' | 'side' | 'staple' | 'sweet';
 export type DishKind = 'curry' | 'dry' | 'grain' | 'flat' | 'pieces';
@@ -71,14 +72,21 @@ chikki|Gur and til chikki|गुड़ तिल चिक्की|sweet|20|pun
 kheer|Rice kheer|खीर|sweet|40|north indian|curry|#F7EFD9|sweet|milk:150,rice:15,gur:15
 sheera|Banana sheera|केला शीरा|sweet|20|maharashtrian|grain|#E9B95A|sweet|rava:30,banana:1,gur:12,ghee:7
 `;
-export const RECIPES: Recipe[] = rows.trim().split('\n').map((l) => {
+const parse = (text: string): Recipe[] => text.trim().split('\n').map((l) => {
   const [id, name, hi, role, time, cuisine, kind, base, method, items] = l.split('|');
   return {
     id, name, hi, role: role as Role, time: +time, cuisine, kind: kind as DishKind, base, method,
     items: items.split(',').map((x) => { const [i, q] = x.split(':'); return [i, +q] as [string, number]; }),
   };
 });
-export const BY_ID: Record<string, Recipe> = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
+/** The starter set the weekly planner picks from. */
+export const RECIPES: Recipe[] = parse(rows);
+/** 70 more well-loved dishes, shown in Discover with full steps. */
+export const MORE: Recipe[] = parse(MORE_ROWS);
+export const ALL_RECIPES: Recipe[] = [...RECIPES, ...MORE];
+export const BY_ID: Record<string, Recipe> = Object.fromEntries(ALL_RECIPES.map((r) => [r.id, r]));
+export const NEW_IDS = new Set(MORE.map((r) => r.id));
+export { STEPS };
 
 export const METHODS: Record<string, string[]> = {
   stirfry: ['Wash and chop everything.', 'Heat the oil and add whole spices.', 'Cook the vegetables until just soft.', 'Add the main ingredient and salt, then toss.', 'Cover for 3 minutes and serve hot.'],
