@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ING } from '../../data/ingredients';
-import { BY_ID, METHODS, STEPS } from '../../data/recipes';
+import { BY_ID, METHODS, METHODS_HI, STEPS, STEPS_HI } from '../../data/recipes';
 import { whatsapp } from '../../lib/actions';
 import { useDishName, useT } from '../../lib/i18n';
 import { recipeNutrition } from '../../lib/nutrition';
@@ -38,7 +38,7 @@ export default function RecipeScreen() {
 
   const photo = photoOf(r.id);
   const ytId = youtubeId(links[r.id]);
-  const steps = STEPS[r.id] ?? METHODS[r.method] ?? [];
+  const steps = (lang === 'hi' ? STEPS_HI[r.id] ?? METHODS_HI[r.method] : STEPS[r.id] ?? METHODS[r.method]) ?? [];
   const shown = allSteps ? steps : steps.slice(0, FIRST_STEPS);
 
   return (
