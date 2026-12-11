@@ -11,12 +11,10 @@ import { useDishName, useT } from '../lib/i18n';
 import { dishesNutrition } from '../lib/nutrition';
 import { mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
-import { toast } from '../ui/Toast';
-import { haptic } from '../lib/haptics';
 import { C, F, ON_DARK, R } from '../theme';
 import { Dish, DishPhoto } from '../ui/Dish';
 import { Need } from '../ui/Need';
-import { Btn, Card, Empty, Hero, Icon, IconBtn, Mark, Press, Ring, Rise, Row, Screen, Section, T, Tag } from '../ui/kit';
+import { Btn, Card, Empty, Hero, Icon, IconBtn, Mark, Ring, Rise, Row, Screen, Section, T, Tag } from '../ui/kit';
 
 export default function Today() {
   const t = useT();
@@ -43,12 +41,6 @@ export default function Today() {
   const allDone = filled.length > 0 && cooked === filled.length;
   const hour = new Date().getHours();
   const greet = t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
-  const toggleDone = (sl: string) => {
-    const now = !done[`${date}:${sl}`];
-    if (now) haptic.done(); else haptic.tap();
-    set({ done: { ...done, [`${date}:${sl}`]: now } });
-    if (now) toast(`${t(SLOT_EN[sl as keyof typeof SLOT_EN])} ${t('cooked')} ✓`, { undo: () => set({ done: { ...useStore.getState().done, [`${date}:${sl}`]: false } }) });
-  };
 
   return (
     <Screen tabs title={title} kicker={longDate(new Date(), lang === 'hi')}>
@@ -90,12 +82,6 @@ export default function Today() {
             style={[isNext && !isDone ? { borderColor: C.green, borderWidth: 2 } : undefined, isDone && { opacity: 0.75 }]}
             side={
               <View style={{ alignItems: 'center' }}>
-                {main && (
-                  <Press role="checkbox" state={{ checked: isDone }} label={`${t(SLOT_EN[slot])} ${t('cooked')}`} onPress={() => toggleDone(slot)}
-                    style={[st.check, isDone && st.checkOn]}>
-                    <Icon name="check" size={20} color={isDone ? '#FFFFFF' : C.chipBorder} />
-                  </Press>
-                )}
                 <IconBtn name={main ? 'swap' : 'plus'} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} color={C.green} onPress={swap} />
               </View>
             }>
@@ -210,6 +196,4 @@ const st = StyleSheet.create({
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
   avatarDot: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: C.card },
   finished: { gap: 8, padding: 12, borderRadius: R.md, backgroundColor: C.turmericTint },
-  check: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.chipBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  checkOn: { backgroundColor: C.green, borderColor: C.green },
 });
