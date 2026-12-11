@@ -66,6 +66,15 @@ CREATE TABLE IF NOT EXISTS accounts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- More families run by the same Google account (its first family is accounts.home_id).
+CREATE TABLE IF NOT EXISTS account_homes (
+  google_sub VARCHAR(64) NOT NULL REFERENCES accounts(google_sub) ON DELETE CASCADE,
+  home_id INT NOT NULL UNIQUE REFERENCES homes(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (google_sub, home_id)
+);
+ALTER TABLE account_homes ENABLE ROW LEVEL SECURITY;
+
 -- Supabase exposes the public schema through its REST API to anyone with the publishable key.
 -- Row-level security with no policies closes that door: only the API server
 -- (connecting as the database owner) can read or write these tables.

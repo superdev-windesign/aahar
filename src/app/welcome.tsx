@@ -12,7 +12,8 @@ import { Btn, Card, Chip, Rise, Row, Screen, T, Badge } from '../ui/kit';
 export default function Welcome() {
   const t = useT();
   const lang = useStore((s) => s.lang);
-  const next = () => router.push('/diet');
+  // First question after sign-in (or without it): a family or a cook?
+  const next = () => router.push('/role');
   const google = useGoogleSignIn((returning) => {
     if (returning && useStore.getState().onboarded) router.replace('/today');
     else next();

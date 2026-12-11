@@ -181,7 +181,51 @@ export function createApp(db, { corsOrigin = '*', verifyGoogle, limits = true, a
     const events = await q("SELECT name, data, at FROM events WHERE role = 'family' AND owner_id = ?", [req.owner]);
     res.json({ home, reports, events });
   }));
+  // ---- More than one family ----
+  // A signed-in account can run several families (its own home, parents' home…). A family that has
+  // not signed in is a group of one. The family token of any of them lists, adds and opens the others.
+  const accountOf = async (homeId) => {
+    const [a] = await q('SELECT google_sub FROM accounts WHERE home_id = ? UNION SELECT google_sub FROM account_homes WHERE home_id = ?', [homeId, homeId]);
+    return a?.google_sub ?? null;
+  };
+  const familiesOf = async (homeId) => {
+    const sub = await accountOf(homeId);
+    if (!sub) return q('SELECT id, name FROM homes WHERE id = ?', [homeId]);
+    return q(`SELECT h.id, h.name FROM homes h WHERE h.id IN (SELECT home_id FROM accounts WHERE google_sub = ?
+      UNION SELECT home_id FROM account_homes WHERE google_sub = ?) ORDER BY h.id`, [sub, sub]);
+  };
+  app.get('/families', auth('family'), wrap(async (req, res) => {
+    res.json({ families: (await familiesOf(req.owner)).map((h) => ({ homeId: h.id, name: h.name, current: h.id === req.owner })) });
+  }));
+  app.post('/families', auth('family'), limit(20, 60), wrap(async (req, res) => {
+    if (!name(req.body?.name)) return res.status(400).json({ error: 'name required' });
+    const sub = await accountOf(req.owner);
+    if (sub && (await familiesOf(req.owner)).length >= 10) return res.status(409).json({ error: 'up to 10 families' });
+    const [h] = await q('INSERT INTO homes (name) VALUES (?) RETURNING id', [req.body.name.trim()]);
+    if (sub) await q('INSERT INTO account_homes (google_sub, home_id) VALUES (?, ?)', [sub, h.id]);
+    res.status(201).json({ homeId: h.id, token: await issue('family', h.id), linked: !!sub });
+  }));
+  app.post('/families/:homeId/open', auth('family'), wrap(async (req, res) => {
+    const id = Number(req.params.homeId);
+    if (!(await familiesOf(req.owner)).some((h) => h.id === id)) return res.status(404).json({ error: 'not your family' });
+    const [h] = await q('SELECT name, prefs, week, week_start, profile FROM homes WHERE id = ?', [id]);
+    res.json({ homeId: id, name: h.name, token: await issue('family', id), prefs: json(h.prefs), week: json(h.week), weekStart: h.week_start, profile: json(h.profile) });
+  }));
+  app.put('/homes/me/name', auth('family'), wrap(async (req, res) => {
+    if (!name(req.body?.name)) return res.status(400).json({ error: 'name required' });
+    await q('UPDATE homes SET name = ? WHERE id = ?', [req.body.name.trim(), req.owner]);
+    res.json({ ok: true });
+  }));
+
   app.delete('/homes/me', auth('family'), wrap(async (req, res) => {
+    // Erasing an account's first family erases the account, so its other families go with it.
+    const [primary] = await q('SELECT google_sub FROM accounts WHERE home_id = ?', [req.owner]);
+    const extra = primary ? (await q('SELECT home_id FROM account_homes WHERE google_sub = ?', [primary.google_sub])).map((r) => r.home_id) : [];
+    for (const id of extra) {
+      await q("DELETE FROM events WHERE role = 'family' AND owner_id = ?", [id]);
+      await q("DELETE FROM tokens WHERE role = 'family' AND owner_id = ?", [id]);
+      await q('DELETE FROM homes WHERE id = ?', [id]);
+    }
     await q("DELETE FROM events WHERE role = 'family' AND owner_id = ?", [req.owner]);
     await q("DELETE FROM tokens WHERE role = 'family' AND owner_id = ?", [req.owner]);
     await q('DELETE FROM homes WHERE id = ?', [req.owner]);

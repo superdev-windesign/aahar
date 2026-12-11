@@ -183,3 +183,10 @@ test('cook page script parses, with and without store pages', async () => {
     assert.doesNotThrow(() => new Function(html.split('<script>')[1].split('</script>')[0]));
   }
 });
+
+test('family routes need a family sign-in', async () => {
+  const app = createApp(noDb);
+  for (const [m, p] of [['GET', '/families'], ['POST', '/families'], ['POST', '/families/1/open'], ['PUT', '/homes/me/name']]) {
+    assert.equal((await call(app, m, p, m === 'GET' ? null : { name: 'x' })).status, 401, `${m} ${p}`);
+  }
+});

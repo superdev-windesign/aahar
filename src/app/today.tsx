@@ -19,7 +19,7 @@ import { Btn, Card, Empty, Hero, Icon, IconBtn, Mark, Ring, Rise, Row, Screen, S
 export default function Today() {
   const t = useT();
   const name = useDishName();
-  const { week, cook, cookCardHidden, cookSeen, finished, faiths, lang, set, generate, done } = useStore();
+  const { week, cook, cookCardHidden, cookSeen, finished, faiths, lang, set, generate, done, familyName } = useStore();
   const d = todayIndex();
   const day = week[d];
   const date = iso(new Date());
@@ -53,6 +53,11 @@ export default function Today() {
       <Rise>
         <Hero style={{ gap: 16 }}>
           <View style={{ flex: 1, gap: 4 }}>
+            <Press label={t('Your families')} onPress={() => router.push('/families')} style={st.familyChip}>
+              <Icon name="house" size={14} color={ON_DARK.text} weight="fill" />
+              <T numberOfLines={1} style={{ color: ON_DARK.text, fontSize: 13, lineHeight: 18, fontFamily: F.semi, maxWidth: 180 }}>{familyName || t('My family')}</T>
+              <View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="next" size={12} color={ON_DARK.sub} /></View>
+            </Press>
             <T style={{ color: ON_DARK.sub, fontSize: 13, lineHeight: 18 }}>{greet}</T>
             <T style={{ fontFamily: F.head, fontSize: 22, lineHeight: 28, color: '#FFFFFF' }}>
               {allDone ? t('All meals done today') : `${t('Up next')}: ${t(SLOT_EN[next])}`}
@@ -220,6 +225,7 @@ export default function Today() {
 }
 
 const st = StyleSheet.create({
+  familyChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' },
   meal: { backgroundColor: C.card, borderRadius: R.xl, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: C.border },
   mealNext: { borderColor: C.green, borderWidth: 2 },
   mealDone: { borderColor: C.green, borderWidth: 2, backgroundColor: C.tint },

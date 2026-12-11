@@ -12,8 +12,8 @@ let creating: Promise<string> | null = null;
 async function homeToken(): Promise<string> {
   const s = useStore.getState();
   if (s.homeToken) return s.homeToken;
-  creating ??= api<{ token: string }>('POST', '/homes', { name: 'My home' })
-    .then((r) => { useStore.getState().set({ homeToken: r.token }); return r.token; })
+  creating ??= api<{ token: string; homeId: number }>('POST', '/homes', { name: s.familyName || 'My home' })
+    .then((r) => { useStore.getState().set({ homeToken: r.token, homeId: r.homeId }); return r.token; })
     .finally(() => { creating = null; });
   return creating;
 }
@@ -93,4 +93,36 @@ export function startSync() {
     clearTimeout(timer);
     timer = setTimeout(() => { pushWeek().catch(() => {}); if (s.week !== prev.week) logEvent('week_changed'); }, 1500);
   });
+}
+
+// ---- More than one family ----
+export type RemoteFamily = { homeId: number; name: string; current: boolean };
+type Opened = { homeId: number; name: string; token: string; prefs: unknown; week: unknown; weekStart: string | null; profile: Record<string, unknown> | null };
+
+/** The families this person's account runs on the server. Empty when offline or not set up. */
+export async function listFamilies(): Promise<RemoteFamily[]> {
+  const { homeToken: token } = useStore.getState();
+  if (!online || !token) return [];
+  try { return (await api<{ families: RemoteFamily[] }>('GET', '/families', undefined, token)).families; } catch { return []; }
+}
+
+/** Makes a new family on the server, joined to the same account. Returns '' when it cannot. */
+export async function createFamily(name: string): Promise<{ token: string; homeId: number }> {
+  if (!online) return { token: '', homeId: 0 };
+  try {
+    const r = await api<{ token: string; homeId: number }>('POST', '/families', { name }, await homeToken());
+    return r;
+  } catch { return { token: '', homeId: 0 }; }
+}
+
+/** A family that is on the server but not yet on this phone: its sign-in and saved plan. */
+export async function openFamily(homeId: number): Promise<Opened> {
+  return api<Opened>('POST', `/families/${homeId}/open`, undefined, useStore.getState().homeToken);
+}
+
+/** Renames the open family, on this phone and on the server. */
+export async function renameFamily(name: string) {
+  useStore.getState().set({ familyName: name });
+  const { homeToken: token } = useStore.getState();
+  if (online && token) await api('PUT', '/homes/me/name', { name }, token).catch(() => {});
 }

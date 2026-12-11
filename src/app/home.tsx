@@ -15,7 +15,7 @@ const DIET: Record<string, string> = { veg: 'Vegetarian', egg: 'Eggetarian', non
 
 export default function Home() {
   const t = useT();
-  const { cook, faiths, googleEmail, set, reset } = useStore();
+  const { cook, faiths, googleEmail, set, reset, familyName, families } = useStore();
   const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -48,6 +48,16 @@ export default function Home() {
           <T v="sub" style={{ color: ON_DARK.sub }}>{googleEmail ? `✓ ${googleEmail}` : t('Saved on this phone only')}</T>
         </View>
       </Hero>
+
+      <Card onPress={() => router.push('/families')} label={t('Your families')} side={<Icon name="next" color={C.sub} />}>
+        <Row>
+          <View style={[st.circle, { backgroundColor: C.turmericTint }]}><Icon name="family" color={C.turmericText} /></View>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: F.semi }}>{familyName || t('My family')}</T>
+            <T v="sub">{families.length ? `${families.length + 1} ${t('families')} · ${t('tap to switch')}` : t('Add another family, like your parents’ home')}</T>
+          </View>
+        </Row>
+      </Card>
 
       <T v="label" style={st.section}>{t('Cook')}</T>
       <Card onPress={() => router.push('/invite-cook')} label={cook ? cook.name : t('Add your cook')}
