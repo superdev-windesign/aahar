@@ -210,7 +210,7 @@ const show = (html) => { app.innerHTML = html; };
 // With a store page set, a new code is not used up here until the cook picks the browser:
 // the code joins only once, and the app needs it after installing.
 function choose() {
-  show('<div class="hero"><h1>' + (hi ? 'Aahar में आपका स्वागत है' : 'Welcome to Aahar') + '</h1><p>' + (hi ? 'परिवार ने आपको आज का मेनू देखने के लिए बुलाया है।' : 'The family invited you to see today\'s menu.') + '</p></div>'
+  show('<div class="hero"><h1>' + (hi ? 'Aahar में आपका स्वागत है' : 'Welcome to Aahar') + '</h1><p>' + (hi ? 'परिवार ने आपको आज का मेनू देखने के लिए बुलाया है।' : 'The family invited you to see today\\'s menu.') + '</p></div>'
     + '<div class="msg"><button onclick="getApp()">' + (hi ? 'Aahar ऐप लें' : 'Get the Aahar app') + '</button>'
     + '<button class="undo" onclick="start(true)">' + (hi ? 'ब्राउज़र में खोलें' : 'Open in the browser instead') + '</button></div>');
 }

@@ -175,3 +175,11 @@ test('app-link files stay off until their IDs are set', async () => {
   assert.deepEqual(android.body[0].target.sha256_cert_fingerprints, ['AA:BB']);
   assert.match((await fetchText(on, '/c/AB12CD')).text, /play\.google\.com/);
 });
+
+test('cook page script parses, with and without store pages', async () => {
+  const { cookPage } = await import('../pages.js');
+  for (const stores of [{ appStore: '', playStore: '' }, { appStore: 'https://apps.apple.com/x', playStore: 'https://play.google.com/x' }]) {
+    const html = cookPage({ poha: ['Poha', 'पोहा', 15] }, stores);
+    assert.doesNotThrow(() => new Function(html.split('<script>')[1].split('</script>')[0]));
+  }
+});
