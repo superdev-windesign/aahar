@@ -1,9 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { online } from '../lib/api';
 import { haptic } from '../lib/haptics';
 import { useT } from '../lib/i18n';
-import { useStore } from '../lib/store';
 import { C, F, LIFT, R } from '../theme';
 import { Badge, Icon, Press, Rise, Screen, T, type IconName } from '../ui/kit';
 
@@ -11,7 +9,7 @@ import { Badge, Icon, Press, Rise, Screen, T, type IconName } from '../ui/kit';
 export default function Role() {
   const t = useT();
   const family = () => { haptic.select(); router.push('/diet'); };
-  const cook = () => { haptic.select(); router.push(useStore.getState().cookToken || !online ? '/cook' : '/cook/join'); };
+  const cook = () => { haptic.select(); router.push('/cook'); };
   return (
     <Screen back title={t('Who is using Aahar?')}>
       <Rise><T v="sub">{t('Pick one. You can add more families later.')}</T></Rise>

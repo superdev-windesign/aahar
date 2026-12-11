@@ -7,14 +7,19 @@ import { longDate } from '../../lib/dates';
 import { SLOTS } from '../../lib/planner';
 import { C, F } from '../../theme';
 import { Dish } from '../../ui/Dish';
-import { Btn, Card, Chip, Hero, Icon, Ring, Rise, Row, Screen, Skeleton, T } from '../../ui/kit';
+import { Btn, Card, Chip, Field, Hero, Icon, Ring, Rise, Row, Screen, Skeleton, T } from '../../ui/kit';
 import { clock, REMIND_TIMES, setCookReminder } from '../../lib/remind';
 import { useState } from 'react';
-import { api } from '../../lib/api';
+import { api, ApiError, online } from '../../lib/api';
+import { haptic } from '../../lib/haptics';
 import { useStore } from '../../lib/store';
 
 export default function CookHomes() {
-  const { homes, name, hi, signedIn, error, loading, refresh } = useCookData();
+  const { homes: all_, name, hi, signedIn, error, loading, refresh } = useCookData();
+  // A cook's own phone with no home joined yet: the lobby greets her and offers the code box.
+  const familyPhone = useStore((s) => s.onboarded);
+  const waiting = !signedIn && !familyPhone && online;
+  const homes = waiting ? [] : all_;
   const dish = (id: string) => (hi ? BY_ID[id].hi : BY_ID[id].name);
   const [confirm, setConfirm] = useState(false);
   const [eraseError, setEraseError] = useState('');
@@ -42,7 +47,8 @@ export default function CookHomes() {
       footer={signedIn
         ? <Btn kind="link" title={hi ? 'एक और घर जोड़ें' : 'Add another home'} onPress={() => router.push('/cook/join')} />
         : <Btn kind="link" title={hi ? 'परिवार वाले हिस्से पर जाएं' : 'Go to the family side'} onPress={() => router.dismissTo('/')} />}>
-      {(() => {
+      {waiting && <JoinCard hi={hi} onJoined={refresh} />}
+      {!waiting && (() => {
         const all = homes.flatMap((h) => SLOTS.filter((sl) => h.menu?.[sl].length).map((sl) => !!h.done[sl]));
         const doneN = all.filter(Boolean).length;
         const nx = nextSlot();
@@ -122,6 +128,44 @@ export default function CookHomes() {
         </>
       )}
     </Screen>
+  );
+}
+
+/** In the lobby when no family has joined her yet: open the family's link, or type its code here. */
+function JoinCard({ hi, onJoined }: { hi: boolean; onJoined: () => void }) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const join = async () => {
+    setBusy(true); setError('');
+    try {
+      const r = await api<{ token: string }>('POST', '/cook/join', { code: clean });
+      useStore.getState().set({ cookToken: r.token });
+      haptic.done(); onJoined();
+    } catch (e) {
+      haptic.no();
+      setError(e instanceof ApiError && e.status === 404 ? (hi ? 'यह कोड सही नहीं है या पुराना हो गया।' : 'This code is wrong or expired.') : (hi ? 'इंटरनेट देखें।' : 'Check the internet.'));
+    } finally { setBusy(false); }
+  };
+  return (
+    <Rise>
+      <Hero style={{ gap: 6 }}>
+        <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 26, lineHeight: 36, color: '#FFFFFF' }}>{hi ? 'नमस्ते!' : 'Hello!'}</T>
+        <T style={{ fontFamily: F.hi, color: '#C9DDCB', fontSize: 14, lineHeight: 22 }}>
+          {hi ? 'जिस परिवार के लिए आप खाना बनाती हैं, उनसे Aahar का लिंक माँगें। लिंक खोलते ही उनका आज का मेनू यहाँ दिखेगा।' : 'Ask the family you cook for to send their Aahar link. Open it and their menu for today shows here.'}
+        </T>
+      </Hero>
+      <Card style={{ gap: 10, marginTop: 12 }}>
+        <Row style={{ gap: 10 }}>
+          <Icon name="link" size={20} color={C.green} />
+          <T style={{ fontFamily: hi ? F.hiBold : F.semi, flex: 1 }}>{hi ? 'कोड मिला है? यहाँ डालें' : 'Got a code? Enter it here'}</T>
+        </Row>
+        <Field label={hi ? '6 अक्षर का कोड' : '6-letter code'} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={8} />
+        {error ? <T style={{ color: C.nonveg }}>{error}</T> : null}
+        <Btn title={busy ? '…' : hi ? 'जुड़ें' : 'Join'} disabled={clean.length !== 6 || busy} onPress={join} />
+      </Card>
+    </Rise>
   );
 }
 

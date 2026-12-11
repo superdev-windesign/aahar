@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { BY_ID } from '../data/recipes';
-import { online } from '../lib/api';
 import { googleReady, useGoogleSignIn } from '../lib/google';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
@@ -19,7 +18,7 @@ export default function Welcome() {
     else next();
   });
   return (
-    <Screen footer={<Btn kind="link" title={t('I am a cook and I have an invite')} onPress={() => router.push(useStore.getState().cookToken || !online ? '/cook' : '/cook/join')} />}>
+    <Screen footer={<Btn kind="link" title={t('I am a cook and I have an invite')} onPress={() => router.push('/cook')} />}>
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="h2">Aahar</T>
         <Chip label={lang === 'hi' ? 'हिन्दी' : 'English'} on={false} onPress={() => router.push('/language')} />
