@@ -10,6 +10,7 @@ import { C, F, LIFT, ON_DARK, R } from '../theme';
 
 // Phosphor icons: one consistent, rounded family. Names here are what the app asks for.
 const ICONS = {
+  copy: P.Copy, link: P.LinkSimple, qr: P.QrCode, share: P.ShareNetwork, whatsapp: P.WhatsappLogo, phone: P.Phone, shield: P.ShieldCheck, chat: P.ChatCircleText,
   youtube: P.YoutubeLogo,
   back: P.CaretLeft, next: P.CaretRight, close: P.X, plus: P.Plus, minus: P.Minus, search: P.MagnifyingGlass,
   swap: P.ArrowsClockwise, check: P.Check, speak: P.SpeakerHigh, play: P.Play,
@@ -93,7 +94,7 @@ const native = Platform.OS !== 'web';
 /** Pressable that sinks slightly under the finger. */
 export function Press({ children, onPress, style, disabled, label, role = 'button', state }: {
   children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; disabled?: boolean; label?: string;
-  role?: 'button' | 'checkbox' | 'tab' | 'link'; state?: { checked?: boolean; selected?: boolean };
+  role?: 'button' | 'checkbox' | 'tab' | 'link' | 'radio'; state?: { checked?: boolean; selected?: boolean };
 }) {
   const [scale] = useState(() => new Animated.Value(1));
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: native, speed: 40, bounciness: 6 }).start();
