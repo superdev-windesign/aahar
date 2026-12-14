@@ -287,10 +287,10 @@ export default function Week() {
                   setFly({ id: adding.id, x: 0, y: 0 });
                   haptic.lift();
                   Animated.parallel([
-                    Animated.timing(flyPos, { toValue: { x: b.x - ox + b.w / 2 - FLY / 2, y: b.y - oy + 10 + 23 - FLY / 2 }, duration: 520, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }),
+                    Animated.timing(flyPos, { toValue: { x: b.x - ox + b.w / 2 - FLY / 2, y: b.y - oy + 10 + 23 - FLY / 2 }, duration: 1100, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }),
                     Animated.sequence([
-                      Animated.timing(flyScale, { toValue: 1.15, duration: 160, useNativeDriver: true }),
-                      Animated.timing(flyScale, { toValue: 46 / FLY, duration: 360, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+                      Animated.timing(flyScale, { toValue: 1.15, duration: 300, useNativeDriver: true }),
+                      Animated.timing(flyScale, { toValue: 46 / FLY, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
                     ]),
                   ]).start(put);
                 };
