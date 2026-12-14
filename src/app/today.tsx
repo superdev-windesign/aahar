@@ -74,7 +74,8 @@ export default function Today() {
         </Hero>
       </Rise>
       <Section title={t("Today's meals")} right={`${cooked} ${t('of')} ${filled.length} ${t('cooked')}`} />
-      {SLOTS.map((slot, si) => {
+      {/* The meal being served now sits first; the rest keep the day's order. */}
+      {[...SLOTS].sort((a, b) => Number(b === next) - Number(a === next)).map((slot, si) => {
         const meal = day[slot];
         const main = BY_ID[meal[0]];
         const n = dishesNutrition(meal);
