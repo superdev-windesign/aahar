@@ -21,7 +21,7 @@ type Rect = { x: number; y: number; w: number; h: number };
 type Drag = { from: Spot; rects: Map<string, Rect>; origin: { x: number; y: number }; moved: boolean; over: Spot | null };
 const key = (s: Spot | null) => (s ? `${s.day}-${s.slot}` : '');
 const GHOST = { w: 140, h: 56 };
-const FLY = 64;
+const FLY = 150;
 
 const measure = (v: El | null) => new Promise<Rect | null>((done) => {
   if (!v) return done(null);
@@ -61,7 +61,7 @@ export default function Week() {
   useEffect(() => {
     if (!adding) return;
     enter.setValue(0);
-    Animated.spring(enter, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }).start();
+    Animated.timing(enter, { toValue: 1, duration: 650, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
       Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
@@ -139,25 +139,27 @@ export default function Week() {
         </View>
       }>
       {adding ? (
-        <Animated.View style={[s.pickCard, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }, { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
-          <Row style={{ gap: 12 }}>
-            <View ref={(v) => { pick.current = v as unknown as El; }} style={{ width: FLY, height: FLY, opacity: fly ? 0 : 1 }}>
+        <View style={s.pickCard}>
+          {/* The dish rises up from where you tapped it and settles at the top, big and centred. */}
+          <Animated.View style={{ opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }) }, { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }] }}>
+            <View ref={(v) => { pick.current = v as unknown as El; }} style={[s.pickPhoto, { opacity: fly ? 0 : 1 }]}>
               <DishPhoto recipe={adding} height={FLY} radius={FLY / 2} />
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="label" style={{ color: C.turmericText }}>{t('Adding to your week')}</T>
-              <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 18, lineHeight: 23 }}>{name(adding)}</T>
-            </View>
-            <IconBtn name="close" label={t('Cancel')} onPress={() => router.setParams({ add: '' })} />
-          </Row>
-          <Animated.View style={[s.pickHint, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }]}>
+          </Animated.View>
+          <Animated.View style={{ alignItems: 'center', gap: 4, opacity: enter.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 0, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
+            <T v="label" style={{ color: C.turmericText }}>{t('Adding to your week')}</T>
+            <T style={{ fontFamily: F.head, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{name(adding)}</T>
+            <T v="sub" style={{ textAlign: 'center' }}>{adding.cuisine.charAt(0).toUpperCase() + adding.cuisine.slice(1)} · {adding.time} min · {Math.round(dishesNutrition([adding.id]).kcal)} kcal · {Math.round(dishesNutrition([adding.id]).p)} g {t('protein')}</T>
+          </Animated.View>
+          <Animated.View style={[s.pickHint, { opacity: enter.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 0, 1] }) }]}>
             <Animated.View style={{ transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [-2, 3] }) }] }}>
               <Icon name="point" size={20} color={C.green} weight="duotone" />
             </Animated.View>
-            <T style={{ flex: 1, fontFamily: F.semi, fontSize: 14, color: C.green }}>{t('Tap the dish you would like to swap')}</T>
+            <T style={{ fontFamily: F.semi, fontSize: 14, color: C.green }}>{t('Tap the dish you would like to swap')}</T>
           </Animated.View>
-          <T v="sub" style={{ fontSize: 12 }}>{t('Greyed meals do not fit your food choices.')}</T>
-        </Animated.View>
+          <T v="sub" style={{ fontSize: 12, textAlign: 'center' }}>{t('Greyed meals do not fit your food choices.')}</T>
+          <View style={s.pickClose}><IconBtn name="close" label={t('Cancel')} onPress={() => router.setParams({ add: '' })} /></View>
+        </View>
       ) : (
         <>
           <Hero style={{ gap: 8 }}>
@@ -282,7 +284,7 @@ export default function Week() {
                   if (!a || !b) return put();
                   // The picked dish's photo lifts off the card and lands in the centre of the tapped meal.
                   const ox = o?.x ?? 0, oy = o?.y ?? 0;
-                  flyPos.setValue({ x: a.x - ox + 12, y: a.y - oy + 12 });
+                  flyPos.setValue({ x: a.x - ox, y: a.y - oy });
                   flyScale.setValue(1);
                   setFly({ id: adding.id, x: 0, y: 0 });
                   haptic.lift();
@@ -375,8 +377,10 @@ const s = StyleSheet.create({
     backgroundColor: C.card, borderRadius: 14, borderWidth: 2, borderColor: C.green,
     shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8,
   },
-  pickCard: { gap: 10, padding: 14, borderRadius: R.xl, borderCurve: 'continuous', backgroundColor: C.card, borderWidth: 1.5, borderColor: C.turmeric, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  pickHint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.tint },
+  pickCard: { alignItems: 'center', gap: 12, paddingTop: 4, paddingBottom: 8 },
+  pickPhoto: { width: FLY, height: FLY, borderRadius: FLY / 2, borderWidth: 4, borderColor: '#FFFFFF', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  pickClose: { position: 'absolute', top: -6, right: -8 },
+  pickHint: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.tint },
   fly: { position: 'absolute', left: 0, top: 0, width: FLY, height: FLY, borderRadius: FLY / 2, overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   ghostText: { flex: 1, fontFamily: F.semi, fontSize: 12, lineHeight: 15, color: C.text },
 });
