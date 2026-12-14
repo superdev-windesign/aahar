@@ -10,7 +10,7 @@ import { todayIndex, useStore, type Cook } from '../lib/store';
 import { createInvite } from '../lib/sync';
 import { C, F, LIFT, ON_DARK, R } from '../theme';
 import { toast } from '../ui/Toast';
-import { Badge, Btn, Field, Hero, Icon, Press, Rise, Row, Screen, Section, Segment, T, Tag, goBack, type IconName } from '../ui/kit';
+import { Badge, Btn, Hero, Icon, Press, Rise, Row, Screen, Section, Segment, T, Tag, goBack, type IconName } from '../ui/kit';
 
 export default function InviteCook() {
   const t = useT();
@@ -22,20 +22,21 @@ export default function InviteCook() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState<'' | 'link' | 'code'>('');
   const patch = (p: Partial<Cook>) => { setC({ ...c, ...p }); setCode(''); setQr(false); };
-  const name = c.name.trim();
-  const ok = !!name && c.phone.replace(/\D/g, '').length >= 10;
+  const name = c.name.trim() === 'Cook' ? '' : c.name.trim();
+  // She gives her own name and number when she opens the link, so the family types nothing.
+  const ok = true;
   const hi = c.lang === 'hi';
   const day = week[todayIndex()];
   const byLink = online && c.via === 'app';
 
   /** Saves the cook and, when a server is set up, gets a join code. null = failed. */
   const prepare = async (): Promise<string | null> => {
-    set({ cook: { ...c, name } });
+    set({ cook: { ...c, name: name || 'Cook' } });
     if (!byLink) return '';
     if (code) return code;
     setBusy(true);
     try {
-      const k = await createInvite({ ...c, name });
+      const k = await createInvite({ ...c, name: name || 'Cook' });
       setCode(k); setError(''); haptic.done();
       return k;
     } catch {
@@ -45,7 +46,7 @@ export default function InviteCook() {
     } finally { setBusy(false); }
   };
   const message = (k: string) => [
-    hi ? `नमस्ते ${name}! आप हमारे घर के Aahar मेनू से जुड़ी हैं।` : `Hello ${name}! You are added to our Aahar menu.`,
+    hi ? `नमस्ते${name ? ` ${name}` : ''}! आप हमारे घर के Aahar मेनू से जुड़ी हैं।` : `Hello${name ? ` ${name}` : ''}! You are added to our Aahar menu.`,
     k ? (hi ? `आज का मेनू देखने और खाना बनने पर ✓ लगाने के लिए यह लिंक खोलें:\n${inviteLink(k)}` : `Open this link to see today's menu and mark each meal when it is cooked:\n${inviteLink(k)}`) : '',
     k ? (hi ? `(Aahar ऐप में भी यह कोड डाल सकती हैं: ${k})` : `(Or enter this code in the Aahar app: ${k})`) : '',
     day ? menuText(day, hi) : '',
@@ -89,7 +90,7 @@ export default function InviteCook() {
             <Row style={{ gap: 10 }}>
               <Badge name="done" size={36} />
               <View style={{ flex: 1 }}>
-                <T style={{ fontFamily: F.semi }}>Invite ready for {name}</T>
+                <T style={{ fontFamily: F.semi }}>Invite ready{name ? ` for ${name}` : ''}</T>
                 <T v="sub" style={{ fontSize: 13 }}>Valid for 7 days. Opens once on her phone.</T>
               </View>
             </Row>
@@ -128,11 +129,9 @@ export default function InviteCook() {
         </Rise>
       ) : null}
 
-      <Section title="About her" />
+      <Section title="Her language" />
       <View style={st.panel}>
-        <Field label="Her name" value={c.name} onChangeText={(n) => patch({ name: n })} />
-        <Field label="Her mobile number" value={c.phone} onChangeText={(phone) => patch({ phone })} keyboardType="phone-pad" maxLength={15} />
-        <T v="label">Her language</T>
+        <T v="sub" style={{ fontSize: 13 }}>She adds her own name and mobile number when she opens the invite.</T>
         <Segment options={[['hi', 'हिन्दी'], ['en', 'English']]} value={c.lang} onChange={(lang) => patch({ lang })} />
       </View>
 
@@ -152,7 +151,6 @@ export default function InviteCook() {
       </View>
 
       {error ? <View style={st.error}><Icon name="warn" size={18} color={C.nonveg} /><T style={{ color: C.nonveg, flex: 1 }}>{error}</T></View> : null}
-      {!ok && <T v="sub" style={{ textAlign: 'center' }}>Add her name and a 10-digit mobile number to continue.</T>}
       {!online && <T v="sub">This build has no server, so the cook&apos;s view runs on this phone only.</T>}
       {cook && <Btn kind="link" title="Remove cook" onPress={() => { set({ cook: null, finished: [] }); goBack(); }} />}
     </Screen>
