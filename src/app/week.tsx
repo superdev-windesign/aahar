@@ -12,7 +12,7 @@ import { todayIndex, useStore } from '../lib/store';
 import { haptic } from '../lib/haptics';
 import { C, F, ON_DARK, R } from '../theme';
 import { toast } from '../ui/Toast';
-import { Dish } from '../ui/Dish';
+import { Dish, DishPhoto } from '../ui/Dish';
 import { Need } from '../ui/Need';
 import { Btn, Card, Hero, IconBtn, Mark, Press, Rise, Row, Screen, Segment, Stat, T, Icon } from '../ui/kit';
 
@@ -21,6 +21,7 @@ type Rect = { x: number; y: number; w: number; h: number };
 type Drag = { from: Spot; rects: Map<string, Rect>; origin: { x: number; y: number }; moved: boolean; over: Spot | null };
 const key = (s: Spot | null) => (s ? `${s.day}-${s.slot}` : '');
 const GHOST = { w: 140, h: 56 };
+const FLY = 64;
 
 const measure = (v: El | null) => new Promise<Rect | null>((done) => {
   if (!v) return done(null);
@@ -50,6 +51,24 @@ export default function Week() {
   const tiles = useRef(new Map<string, El | null>()).current;
   const layer = useRef<El | null>(null);
   const drag = useRef<Drag | null>(null);
+  // Adding a dish from Discover: the dish card slides in on top, then flies onto the meal you tap.
+  const pick = useRef<El | null>(null);
+  const [fly, setFly] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [flyPos] = useState(() => new Animated.ValueXY());
+  const [flyScale] = useState(() => new Animated.Value(1));
+  const [enter] = useState(() => new Animated.Value(0));
+  const [pulse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!adding) return;
+    enter.setValue(0);
+    Animated.spring(enter, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }).start();
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [adding, enter, pulse]);
 
   const place = (px: number, py: number) => {
     const d = drag.current;
@@ -106,6 +125,11 @@ export default function Week() {
     <Screen tabs scroll={!from} title={t('Week')} kicker={`${start.getDate()} ${MONTHS[start.getMonth()]} to ${end.getDate()} ${MONTHS[end.getMonth()]}`}
       overlay={
         <View ref={(v) => { layer.current = v as unknown as El; }} pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {fly && (
+            <Animated.View style={[s.fly, { transform: [...flyPos.getTranslateTransform(), { scale: flyScale }] }]}>
+              <DishPhoto recipe={BY_ID[fly.id]} height={FLY} radius={FLY / 2} />
+            </Animated.View>
+          )}
           {from && dragged.length > 0 && (
             <Animated.View style={[s.ghost, { transform: [...pos.getTranslateTransform(), { rotate: '-3deg' }, { scale: 1.05 }] }]}>
               <Dish recipe={BY_ID[dragged[0]]} size={36} />
@@ -115,10 +139,25 @@ export default function Week() {
         </View>
       }>
       {adding ? (
-        <Card style={{ backgroundColor: C.turmericTint, borderColor: C.turmeric }}>
-          <T style={{ color: C.turmericText }}>Tap a meal to put {adding.name} there. Greyed meals do not fit your food choices.</T>
-          <Btn kind="link" title="Cancel" onPress={() => router.setParams({ add: '' })} />
-        </Card>
+        <Animated.View style={[s.pickCard, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }, { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+          <Row style={{ gap: 12 }}>
+            <View ref={(v) => { pick.current = v as unknown as El; }} style={{ width: FLY, height: FLY, opacity: fly ? 0 : 1 }}>
+              <DishPhoto recipe={adding} height={FLY} radius={FLY / 2} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="label" style={{ color: C.turmericText }}>{t('Adding to your week')}</T>
+              <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 18, lineHeight: 23 }}>{name(adding)}</T>
+            </View>
+            <IconBtn name="close" label={t('Cancel')} onPress={() => router.setParams({ add: '' })} />
+          </Row>
+          <Animated.View style={[s.pickHint, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }]}>
+            <Animated.View style={{ transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [-2, 3] }) }] }}>
+              <Icon name="point" size={20} color={C.green} weight="duotone" />
+            </Animated.View>
+            <T style={{ flex: 1, fontFamily: F.semi, fontSize: 14, color: C.green }}>{t('Tap the dish you would like to swap')}</T>
+          </Animated.View>
+          <T v="sub" style={{ fontSize: 12 }}>{t('Greyed meals do not fit your food choices.')}</T>
+        </Animated.View>
       ) : (
         <>
           <Hero style={{ gap: 8 }}>
@@ -228,13 +267,32 @@ export default function Week() {
                 const isFrom = key(from) === key(spot);
                 const isOver = !!from && key(over) === key(spot) && !isFrom;
                 const blocked = isOver && !!(cannotGo(week[from.day][from.slot], spot, prefs) || cannotGo(meal, from, prefs));
-                const press = () => {
+                const press = async () => {
                   if (!adding) return router.push({ pathname: '/swap', params: { day: i, slot } });
-                  const before = useStore.getState().week;
-                  setMeal(i, slot, [adding.id, ...meal.slice(1)]);
-                  router.setParams({ add: '' });
-                  haptic.done();
-                  toast(`${t('Added to')} ${DAYS[i]} ${t(SLOT_EN[slot])}`, { undo: () => set({ week: before }) });
+                  if (fly) return;
+                  const [a, b, o] = await Promise.all([measure(pick.current), measure(tiles.get(key(spot)) ?? null), measure(layer.current)]);
+                  const put = () => {
+                    const before = useStore.getState().week;
+                    setMeal(i, slot, [adding.id, ...meal.slice(1)]);
+                    setFly(null);
+                    router.setParams({ add: '' });
+                    haptic.done();
+                    toast(`${t('Added to')} ${DAYS[i]} ${t(SLOT_EN[slot])}`, { undo: () => set({ week: before }) });
+                  };
+                  if (!a || !b) return put();
+                  // The picked dish's photo lifts off the card and lands in the centre of the tapped meal.
+                  const ox = o?.x ?? 0, oy = o?.y ?? 0;
+                  flyPos.setValue({ x: a.x - ox + 12, y: a.y - oy + 12 });
+                  flyScale.setValue(1);
+                  setFly({ id: adding.id, x: 0, y: 0 });
+                  haptic.lift();
+                  Animated.parallel([
+                    Animated.timing(flyPos, { toValue: { x: b.x - ox + b.w / 2 - FLY / 2, y: b.y - oy + 10 + 23 - FLY / 2 }, duration: 520, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }),
+                    Animated.sequence([
+                      Animated.timing(flyScale, { toValue: 1.15, duration: 160, useNativeDriver: true }),
+                      Animated.timing(flyScale, { toValue: 46 / FLY, duration: 360, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+                    ]),
+                  ]).start(put);
                 };
                 return (
                   <Pressable key={slot} ref={(v) => { tiles.set(key(spot), v as unknown as El); }} accessibilityRole="button"
@@ -317,5 +375,8 @@ const s = StyleSheet.create({
     backgroundColor: C.card, borderRadius: 14, borderWidth: 2, borderColor: C.green,
     shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8,
   },
+  pickCard: { gap: 10, padding: 14, borderRadius: R.xl, borderCurve: 'continuous', backgroundColor: C.card, borderWidth: 1.5, borderColor: C.turmeric, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  pickHint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.tint },
+  fly: { position: 'absolute', left: 0, top: 0, width: FLY, height: FLY, borderRadius: FLY / 2, overflow: 'hidden', borderWidth: 3, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   ghostText: { flex: 1, fontFamily: F.semi, fontSize: 12, lineHeight: 15, color: C.text },
 });
