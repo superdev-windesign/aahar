@@ -91,10 +91,10 @@ export function makeWeek(prefs: Prefs, seed = 1): Day[] {
 }
 
 /**
- * Up to four like-for-like options for one dish of a meal: a main for the main (at = 0), and for the
+ * The best `count` like-for-like options for one dish of a meal: a main for the main (at = 0), and for the
  * dishes beside it the same kind of dish, so a roti is swapped for a roti or rice and a sabzi for a sabzi.
  */
-export function swapOptions(week: Day[], prefs: Prefs, day: number, slot: Slot, filter: 'similar' | 'quick' | 'light', offset = 0, at = 0): Recipe[] {
+export function swapOptions(week: Day[], prefs: Prefs, day: number, slot: Slot, filter: 'similar' | 'quick' | 'light', count = 4, at = 0): Recipe[] {
   const meal = week[day][slot];
   const current = BY_ID[meal[at]];
   const role: Role = at === 0 ? (slot === 'breakfast' ? 'breakfast' : 'main') : current?.role ?? 'side';
@@ -109,7 +109,7 @@ export function swapOptions(week: Day[], prefs: Prefs, day: number, slot: Slot, 
     if (filter === 'light') return n.kcal;
     return Math.abs(n.kcal - base.kcal) / 10 + Math.abs(n.p - base.p);
   };
-  const sorted = [...(fresh.length >= 4 ? fresh : all)].sort((a, b) => key(a) - key(b));
-  const start = sorted.length > 4 ? offset % sorted.length : 0;
-  return [...sorted.slice(start), ...sorted.slice(0, start)].slice(0, 4);
+  // Dishes not eaten lately come first, then the rest, so a longer list only ever grows at the end.
+  const by = (list: Recipe[]) => [...list].sort((a, b) => key(a) - key(b));
+  return [...by(fresh), ...by(all.filter((r) => used.has(r.id)))].slice(0, count);
 }

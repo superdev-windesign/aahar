@@ -21,6 +21,8 @@ type Trade = { next: string; old?: string; meal: string[]; options: Recipe[]; ph
 
 const BIG = 150;
 const SMALL = 60;
+/** Dishes listed at first, and added by each "Show more". */
+const STEP = 6;
 const KIND: Record<string, string> = { staple: 'Roti or rice', side: 'Side dish', sweet: 'Sweet' };
 const EASE = Easing.bezier(0.45, 0.05, 0.2, 1);
 const measure = (v?: El | null) => new Promise<Rect | null>((done) => {
@@ -38,7 +40,7 @@ export default function Swap() {
   const slot = params.slot ?? 'dinner';
   const { week, prefs, custom, setMeal, set } = useStore();
   const [filter, setFilter] = useState<'similar' | 'quick' | 'light'>('similar');
-  const [offset, setOffset] = useState(0);
+  const [count, setCount] = useState(STEP);
   // Which dish of the meal is being swapped: 0 is the main, the rest are the dishes beside it.
   const [at, setAt] = useState(0);
   const [trade, setTrade] = useState<Trade | null>(null);
@@ -72,7 +74,8 @@ export default function Swap() {
 
   const own = at > 0 ? [] : custom.filter((r) => r.role === (slot === 'breakfast' ? 'breakfast' : 'main') && allowed(r, prefs, day));
   const meal = trade?.meal ?? week[day][slot];
-  const options = trade?.options ?? [...own, ...swapOptions(week, prefs, day, slot, filter, offset, at)];
+  const found = swapOptions(week, prefs, day, slot, filter, 999, at);
+  const options = trade?.options ?? [...own, ...found.slice(0, count)];
   const done = trade?.phase === 'done';
   const now = done ? (meal.length ? meal.map((id, i) => (i === at ? trade.next : id)) : [trade.next]) : meal;
   const main = BY_ID[now[at]];
@@ -82,7 +85,7 @@ export default function Swap() {
   const choose = (i: number) => {
     if (busy.current || i === at) return;
     haptic.select();
-    setAt(i); setOffset(0);
+    setAt(i); setCount(STEP);
     enter.setValue(0.7);
     Animated.timing(enter, { toValue: 1, duration: 380, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
   };
@@ -137,7 +140,7 @@ export default function Swap() {
     if (!alive.current) return;
     // A one-dish meal is finished. With more dishes, stay so the next one can be swapped too.
     if (!many) return goBack();
-    setTrade(null); setOffset(0);
+    setTrade(null);
     busy.current = false;
   };
 
@@ -213,7 +216,7 @@ export default function Swap() {
 
       <Wrap>
         {([['similar', 'Similar nutrition'], ['quick', 'Quicker'], ['light', 'Lighter']] as const).map(([id, label]) => (
-          <Chip key={id} label={label} on={filter === id} onPress={() => { if (busy.current) return; setFilter(id); setOffset(0); }} />
+          <Chip key={id} label={label} on={filter === id} onPress={() => { if (busy.current) return; setFilter(id); setCount(STEP); }} />
         ))}
       </Wrap>
       {options.map((option, i) => {
@@ -222,7 +225,7 @@ export default function Swap() {
         const r = (chosen && done && trade.old && BY_ID[trade.old]) || option;
         const n = recipeNutrition(r);
         return (
-          <Rise key={option.id} i={i + 2}>
+          <Rise key={option.id} i={i % STEP}>
             <Card label={name(r)} onPress={() => use(option.id)} style={chosen ? { borderColor: C.green, backgroundColor: C.tint } : undefined}>
               <Row>
                 <View ref={(v) => { rows.current.set(option.id, v as unknown as El); }} collapsable={false} style={{ width: SMALL, height: SMALL, opacity: chosen ? 0 : 1 }}>
@@ -241,7 +244,7 @@ export default function Swap() {
           </Rise>
         );
       })}
-      <Btn kind="outline" title={t('Show 4 more')} onPress={() => { if (!busy.current) setOffset(offset + 4); }} />
+      {found.length > count && <Btn kind="outline" title={`${t('Show more')} (${found.length - count})`} onPress={() => { if (!busy.current) { haptic.tap(); setCount(count + STEP); } }} />}
       {at === 0 && <Btn kind="link" title={t('Add my own dish')} onPress={() => router.push('/add-dish')} />}
     </Screen>
   );

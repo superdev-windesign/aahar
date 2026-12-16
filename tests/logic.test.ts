@@ -99,7 +99,7 @@ test('a dish beside the main is swapped for the same kind of dish, inside the fo
   for (let day = 0; day < 7; day++) {
     for (const slot of ['lunch', 'dinner'] as const) {
       week[day][slot].forEach((id, at) => {
-        const options = swapOptions(week, p, day, slot, 'similar', 0, at);
+        const options = swapOptions(week, p, day, slot, 'similar', 4, at);
         assert.ok(options.length > 0, `options for ${id}`);
         for (const o of options) {
           assert.equal(o.role, BY_ID[id].role);
@@ -109,4 +109,14 @@ test('a dish beside the main is swapped for the same kind of dish, inside the fo
       });
     }
   }
+});
+
+test('showing more swap options keeps the ones already shown', () => {
+  const p = prefs({});
+  const week = makeWeek(p, 2);
+  const few = swapOptions(week, p, 2, 'dinner', 'similar', 6).map((r) => r.id);
+  const more = swapOptions(week, p, 2, 'dinner', 'similar', 12).map((r) => r.id);
+  assert.ok(more.length > few.length);
+  assert.deepEqual(more.slice(0, few.length), few);
+  assert.equal(new Set(more).size, more.length);
 });
