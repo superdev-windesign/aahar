@@ -23,8 +23,6 @@ export default function InviteCook() {
   const [copied, setCopied] = useState<'' | 'link' | 'code'>('');
   const patch = (p: Partial<Cook>) => { setC({ ...c, ...p }); setCode(''); setQr(false); };
   const name = c.name.trim() === 'Cook' ? '' : c.name.trim();
-  // She gives her own name and number when she opens the link, so the family types nothing.
-  const ok = true;
   const hi = c.lang === 'hi';
   const day = week[todayIndex()];
   const byLink = online && c.via === 'app';
@@ -64,8 +62,8 @@ export default function InviteCook() {
   return (
     <Screen back title={t('Add your cook')}
       footer={code || !byLink
-        ? <Btn title={busy ? '…' : byLink ? 'Send on WhatsApp' : 'Send today’s menu on WhatsApp'} disabled={!ok || busy} onPress={sendWhatsApp} />
-        : <Btn title={busy ? 'Creating…' : 'Create invite link'} disabled={!ok || busy} onPress={prepare} />}>
+        ? <Btn title={busy ? '…' : byLink ? 'Send on WhatsApp' : 'Send today’s menu on WhatsApp'} disabled={busy} onPress={sendWhatsApp} />
+        : <Btn title={busy ? 'Creating…' : 'Create invite link'} disabled={busy} onPress={prepare} />}>
 
       <Rise>
         <Hero style={{ gap: 12 }}>
@@ -131,7 +129,6 @@ export default function InviteCook() {
 
       <Section title="Her language" />
       <View style={st.panel}>
-        <T v="sub" style={{ fontSize: 13 }}>She adds her own name and mobile number when she opens the invite.</T>
         <Segment options={[['hi', 'हिन्दी'], ['en', 'English']]} value={c.lang} onChange={(lang) => patch({ lang })} />
       </View>
 
