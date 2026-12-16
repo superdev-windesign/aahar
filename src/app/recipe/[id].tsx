@@ -111,6 +111,7 @@ export default function RecipeScreen() {
           <View style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden' }}>
             <View style={{ height: 6, width: `${(Math.min(stepsDone, steps.length) / steps.length) * 100}%`, backgroundColor: C.green }} />
           </View>
+          {!!STEPS[r.id] && <T v="sub">{t('Spoon and cup amounts in the steps are for about 4 people. For the rest, use the ingredient list, which matches your servings.')}</T>}
           {shown.map((text, i) => {
             const isDone = i < stepsDone, now = i === stepsDone;
             return (

@@ -68,6 +68,8 @@ cashew|Cashews|काजू|575|18|30|46|3|nuts|dal|200|g|
 sabudana|Sabudana|साबूदाना|355|0|88|0|1|cereal|grain|500|g|
 semiya|Vermicelli|सेवई|350|11|74|1|3|cereal|grain|400|g|gluten
 maida|Maida|मैदा|350|10|74|1|3|cereal|grain|1000|g|gluten
+soysauce|Soy sauce|सोया सॉस|60|8|6|0|0|other|spice|200|ml|gluten
+milkpowder|Milk powder|दूध पाउडर|490|26|38|27|0|milk|dairy|200|g|dairy
 sugar|Sugar|चीनी|400|0|100|0|0|other|spice|1000|g|
 `;
 /** Edible weight of one egg or banana, for nutrition. */

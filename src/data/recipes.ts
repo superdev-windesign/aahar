@@ -46,13 +46,13 @@ usal|Moong usal|मूंग उसल|main|20|maharashtrian|curry|#7A8B2E|curry
 chanamasala|Chana capsicum masala|चना शिमला मिर्च|main|20|north indian|dry|#B07A35|stirfry|chana:45,capsicum:60,tomato:50,oil:7
 khichdi|Moong dal khichdi|मूंग दाल खिचड़ी|main|25|gujarati|grain|#EFD27A|onepot|moong:40,rice:50,carrot:30,peas:30,ghee:6
 bajrakhichdi|Bajra khichdi|बाजरा खिचड़ी|main|30|rajasthani|grain|#C9B48A|onepot|bajra:50,moong:35,carrot:40,ghee:6
-soyanoodles|Soya vegetable noodles|सोया नूडल्स|main|20|indo-chinese|dry|#D9A441|stirfry|noodles:60,soya:25,cabbage:50,capsicum:40,carrot:30,oil:8
+soyanoodles|Soya vegetable noodles|सोया नूडल्स|main|20|indo-chinese|dry|#D9A441|stirfry|noodles:60,soya:25,cabbage:50,capsicum:40,carrot:30,oil:8,soysauce:4
 eggcurry|Egg curry|अंडा करी|main|30|north indian|curry|#C8641E|curry|egg:2,onion:50,tomato:70,garlic:3,oil:8
 chickencurry|Chicken curry|चिकन करी|main|40|north indian|curry|#B4491C|meat|chicken:120,onion:60,tomato:60,curd:30,garlic:4,oil:8
-chickenstew|Chicken vegetable stew|चिकन स्टू|main|30|south indian|curry|#EBDDB8|meat|chicken:120,carrot:40,beans:30,peas:30,coconut:15,oil:5
-fishcurry|Fish curry|मछली करी|main|30|bengali|curry|#D9772B|meat|fish:130,tomato:50,onion:30,mustard:10,oil:8
+chickenstew|Chicken vegetable stew|चिकन स्टू|main|30|south indian|curry|#EBDDB8|meat|chicken:120,carrot:40,beans:30,peas:30,coconut:15,oil:5,onion:30
+fishcurry|Fish curry|मछली करी|main|30|bengali|curry|#D9772B|meat|fish:130,tomato:50,onion:30,oil:8
 muttoncurry|Mutton curry|मटन करी|main|60|north indian|curry|#7E2F14|meat|mutton:100,onion:60,tomato:50,curd:30,oil:7
-sarson|Sarson ka saag|सरसों का साग|main|60|punjabi|curry|#5E8C2F|curry|mustard:200,spinach:80,chanadal:25,makki:10,ghee:6
+sarson|Sarson ka saag|सरसों का साग|main|60|punjabi|curry|#5E8C2F|curry|mustard:200,spinach:80,chanadal:25,makki:10,ghee:6,garlic:3,onion:20
 jeeraaloo|Jeera aloo|जीरा आलू|side|20|north indian|dry|#D9A441|sabzi|potato:100,oil:7
 laukisabzi|Lauki sabzi|लौकी सब्ज़ी|side|20|north indian|dry|#B9CF7A|sabzi|lauki:150,tomato:30,oil:5
 bhindi|Bhindi masala|भिंडी मसाला|side|25|north indian|dry|#5C8A2E|sabzi|bhindi:130,onion:30,oil:7
@@ -72,9 +72,9 @@ rice|Steamed rice|चावल|staple|20|south indian|grain|#FAF7EE|rice|rice:65
 bajraroti|Bajra roti|बाजरा रोटी|staple|25|rajasthani|flat|#B7A079|roti|bajra:70,ghee:4
 jowarroti|Jowar bhakri|ज्वार भाकरी|staple|25|maharashtrian|flat|#DCCBA4|roti|jowar:70
 makkiroti|Makki ki roti|मक्की की रोटी|staple|30|punjabi|flat|#F0CF6B|roti|makki:80,ghee:5
-chikki|Gur and til chikki|गुड़ तिल चिक्की|sweet|20|punjabi|pieces|#C98F3A|sweet|gur:15,til:10
-kheer|Rice kheer|खीर|sweet|40|north indian|curry|#F7EFD9|sweet|milk:150,rice:15,gur:15
-sheera|Banana sheera|केला शीरा|sweet|20|maharashtrian|grain|#E9B95A|sweet|rava:30,banana:1,gur:12,ghee:7
+chikki|Gur and til chikki|गुड़ तिल चिक्की|sweet|20|punjabi|pieces|#C98F3A|sweet|gur:15,til:10,oil:1
+kheer|Rice kheer|खीर|sweet|40|north indian|curry|#F7EFD9|sweet|milk:150,rice:15,gur:15,cashew:4
+sheera|Banana sheera|केला शीरा|sweet|20|maharashtrian|grain|#E9B95A|sweet|rava:30,banana:1,gur:12,ghee:7,cashew:4
 `;
 const parse = (text: string): Recipe[] => text.trim().split('\n').map((l) => {
   const [id, name, hi, role, time, cuisine, kind, base, method, items] = l.split('|');

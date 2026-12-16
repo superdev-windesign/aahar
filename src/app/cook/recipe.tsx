@@ -62,6 +62,7 @@ export default function CookRecipe() {
           </Row>
         ))}
       </Card>
+      <T v="sub" style={{ fontFamily: font }}>{hi ? 'चरणों में चम्मच और कप की मात्रा लगभग 4 लोगों के लिए है। बाकी मात्रा ऊपर की सूची से लें।' : 'Spoon and cup amounts in the steps are for about 4 people. For the rest, use the list above.'}</T>
 
       {steps.length > 0 && (
         <>
