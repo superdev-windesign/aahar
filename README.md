@@ -43,3 +43,17 @@ The button is hidden until both of these are set:
    Node.js environment variables), then restart the API.
 
 The server checks every Google ID token with Google before trusting it (`POST /auth/google`).
+
+## Going live
+
+1. **Server** (Coolify, base directory `/server`): deploy `main`, then run `npm run migrate` in the
+   container after any change to `server/schema.sql`.
+2. **Check it**: `node server/smoke.js https://your-server` runs the whole family and cook flow on the
+   live server with a test family and cook, and erases them afterwards.
+3. **Expo project**: `npx eas-cli init` once, to create the project and save its ID in the app config.
+4. **Phone builds**: `npx eas-cli build -p android --profile pilot` gives an installable Android app.
+   `-p ios` needs a paid Apple Developer account, and the phone added with `npx eas-cli device:create`.
+5. **Invite links that open the app**: set `APPLE_TEAM_ID` and `ANDROID_SHA256` on the server (see
+   `server/.env.example`). Use a real domain before store release: the address is built into the app.
+6. **Stores**: `--profile production`, then `npx eas-cli submit`. Set `APP_STORE_URL` and
+   `PLAY_STORE_URL` on the server so the invite page can send new cooks there.
