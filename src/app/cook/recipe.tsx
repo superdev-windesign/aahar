@@ -41,7 +41,6 @@ export default function CookRecipe() {
       <View style={{ alignItems: 'center' }}><Dish recipe={r} size={190} /></View>
       <T style={{ fontFamily: hi ? F.hiBold : F.head, fontSize: 28, lineHeight: 38, textAlign: 'center' }}>{name}</T>
       <Row style={{ justifyContent: 'center', gap: 8 }}>
-        <View style={[s.pill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}><Icon name="clock" size={16} color={C.text} /><T style={s.pillText}>{r.time} {hi ? 'मिनट' : 'min'}</T></View>
         <View style={[s.pill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}><Icon name="people" size={16} color={C.text} /><T style={s.pillText}>{Math.round(home?.people ?? people)} {hi ? 'लोग' : 'people'}</T></View>
       </Row>
       <Row style={{ justifyContent: 'center', gap: 10 }}>

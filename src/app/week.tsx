@@ -149,7 +149,7 @@ export default function Week() {
           <Animated.View style={{ alignItems: 'center', gap: 4, opacity: enter.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 0, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
             <T v="label" style={{ color: C.turmericText }}>{t('Adding to your week')}</T>
             <T style={{ fontFamily: F.head, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{name(adding)}</T>
-            <T v="sub" style={{ textAlign: 'center' }}>{adding.cuisine.charAt(0).toUpperCase() + adding.cuisine.slice(1)} · {adding.time} min · {Math.round(dishesNutrition([adding.id]).kcal)} kcal · {Math.round(dishesNutrition([adding.id]).p)} g {t('protein')}</T>
+            <T v="sub" style={{ textAlign: 'center' }}>{adding.cuisine.charAt(0).toUpperCase() + adding.cuisine.slice(1)} · {Math.round(dishesNutrition([adding.id]).kcal)} kcal · {Math.round(dishesNutrition([adding.id]).p)} g {t('protein')}</T>
           </Animated.View>
           <Animated.View style={[s.pickHint, { opacity: enter.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 0, 1] }) }]}>
             <Animated.View style={{ transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [-2, 3] }) }] }}>
@@ -227,7 +227,7 @@ export default function Week() {
                             ))}
                           </Row>
                         )}
-                        {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{main.time} min · {Math.round(n.kcal)} kcal · {Math.round(n.p)} g {t('protein')}</T>}
+                        {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{Math.round(n.kcal)} kcal · {Math.round(n.p)} g {t('protein')}</T>}
                         <Need meal={meal} />
                       </View>
                     </Row>

@@ -47,7 +47,7 @@ export default function RecipeScreen() {
         <DishPhoto recipe={r} height={240} />
         <View style={st.band}>
           <Row><Mark nonVeg={isNonVeg(r)} /><T v="h1" style={{ flex: 1, color: '#FFFFFF' }}>{name(r)}</T></Row>
-          <T style={{ color: '#E6F0E8', fontSize: 13, lineHeight: 18 }}>{r.time} min · {r.cuisine}</T>
+          <T style={{ color: '#E6F0E8', fontSize: 13, lineHeight: 18, textTransform: 'capitalize' }}>{r.cuisine}</T>
         </View>
       </View>
       {photo && (

@@ -43,7 +43,6 @@ export default function Pantry() {
           <Row style={{ gap: 6 }}>
             <Mark nonVeg={isNonVeg(s.recipe)} />
             <T style={{ fontFamily: F.semi, flex: 1 }}>{name(s.recipe)}</T>
-            <T v="sub">{s.recipe.time} min</T>
           </Row>
           <T v="sub">{t('Uses')}: {s.uses.map(ing).join(', ')}</T>
           {s.missing.length > 0 && <T v="sub" style={{ color: C.turmericText }}>{t('Buy')}: {s.missing.map(ing).join(', ')}</T>}

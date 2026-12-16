@@ -42,7 +42,7 @@ export default function Feed() {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hay = (r: Recipe) => [r.name, r.hi, r.cuisine, ...r.items.map(([i]) => `${ING[i]?.name ?? ''} ${ING[i]?.hi ?? ''}`)].join(' ').toLowerCase();
   const found = words.length ? ALL_RECIPES.filter((r) => fits(r) && words.every((w) => hay(r).includes(w))) : [];
-  const stats = (r: Recipe) => { const n = recipeNutrition(r); return `${r.time} min · ${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g ${t('protein')}`; };
+  const stats = (r: Recipe) => { const n = recipeNutrition(r); return `${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g ${t('protein')}`; };
 
   const row = (r: Recipe, i: number) => (
         <Rise key={r.id} i={i}>
@@ -131,7 +131,6 @@ export default function Feed() {
             {fresh.map((r) => (
               <Press key={r.id} onPress={() => open(r)} label={name(r)} style={st.mini}>
                 <DishPhoto recipe={r} height={110} radius={14} />
-                <View style={st.timePill}><T style={{ fontFamily: F.semi, fontSize: 11, color: C.text }}>{r.time} min</T></View>
                 <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 14, lineHeight: 19, marginTop: 8 }}>{name(r)}</T>
                 <T v="sub" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, textTransform: 'capitalize' }}>{r.cuisine}</T>
               </Press>
@@ -149,7 +148,6 @@ export default function Feed() {
             {quick.map((r) => (
               <Press key={r.id} onPress={() => open(r)} label={name(r)} style={st.mini}>
                 <DishPhoto recipe={r} height={110} radius={14} />
-                <View style={st.timePill}><T style={{ fontFamily: F.semi, fontSize: 11, color: C.text }}>{r.time} min</T></View>
                 <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 14, lineHeight: 19, marginTop: 8 }}>{name(r)}</T>
               </Press>
             ))}
@@ -182,6 +180,5 @@ const st = StyleSheet.create({
   added: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.tint, justifyContent: 'center' },
   newTag: { backgroundColor: C.turmericTint, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   mini: { width: 150, borderRadius: 14, borderCurve: 'continuous' },
-  timePill: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
   card: { backgroundColor: C.card, borderRadius: R.xl, borderCurve: 'continuous', padding: 10, gap: 6, ...LIFT, shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
 });

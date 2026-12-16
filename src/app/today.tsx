@@ -129,7 +129,7 @@ export default function Today() {
                       ))}
                     </Row>
                   )}
-                  {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{main.time} min · {Math.round(n.kcal)} kcal · {Math.round(n.p)} g {t('protein')}</T>}
+                  {n.kcal > 0 && <T v="sub" style={{ fontSize: 12 }}>{Math.round(n.kcal)} kcal · {Math.round(n.p)} g {t('protein')}</T>}
                   {!isDone && <Need meal={meal} />}
                 </View>
               </Press>

@@ -54,7 +54,7 @@ export default function Swap() {
                   <Mark nonVeg={isNonVeg(r)} />
                   <T style={{ fontFamily: F.semi, flex: 1 }}>{name(r)}</T>
                 </Row>
-                <T v="sub">{r.items.length ? `${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g protein · ${r.time} min` : 'Your own dish'}</T>
+                <T v="sub">{r.items.length ? `${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g protein` : 'Your own dish'}</T>
               </View>
             </Row>
           </Card>
