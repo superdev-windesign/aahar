@@ -6,6 +6,7 @@ import { SLOT_EN, SLOT_TIME } from '../lib/actions';
 import { dishesNutrition } from '../lib/nutrition';
 import { addDays, DAYS, MONTHS, mondayOf } from '../lib/dates';
 import { cannotGo, swapMeals, type Spot } from '../lib/drag';
+import { holdBox, holdPick, replaceDish, type HoldBox } from '../lib/hold';
 import { useDishName, useT } from '../lib/i18n';
 import { allowed, mealNonVeg, SLOTS } from '../lib/planner';
 import { todayIndex, useStore } from '../lib/store';
@@ -13,12 +14,14 @@ import { haptic } from '../lib/haptics';
 import { C, F, ON_DARK, R } from '../theme';
 import { toast } from '../ui/Toast';
 import { Dish, DishPhoto } from '../ui/Dish';
+import { HoldPicker } from '../ui/HoldPicker';
 import { Need } from '../ui/Need';
 import { Btn, Card, Hero, IconBtn, Mark, Press, Rise, Row, Screen, Segment, Stat, T, Icon } from '../ui/kit';
 
 type El = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 type Rect = { x: number; y: number; w: number; h: number };
 type Drag = { from: Spot; rects: Map<string, Rect>; origin: { x: number; y: number }; moved: boolean; over: Spot | null };
+type Hold = { spot: Spot; dishes: string[]; tile: Rect; layer: Rect; box: HoldBox; sel: number; moved: boolean; done: boolean };
 const key = (s: Spot | null) => (s ? `${s.day}-${s.slot}` : '');
 const GHOST = { w: 140, h: 56 };
 const FLY = 150;
@@ -58,6 +61,12 @@ export default function Week() {
   const [flyScale] = useState(() => new Animated.Value(1));
   const [enter] = useState(() => new Animated.Value(0));
   const [pulse] = useState(() => new Animated.Value(0));
+  // Holding a meal while adding: its dishes pop out, the finger slides to one, letting go swaps it.
+  const [hold, setHold] = useState<Hold | null>(null);
+  const holding = useRef<Hold | null>(null);
+  const pressed = useRef('');
+  const [open] = useState(() => new Animated.Value(0));
+  const showHold = (h: Hold | null) => { holding.current = h; setHold(h); };
   useEffect(() => {
     if (!adding) return;
     enter.setValue(0);
@@ -109,22 +118,94 @@ export default function Week() {
     set({ week: r.week });
     toast(`${t('Swapped')}: ${DAYS[d.from.day]} ${t(SLOT_EN[d.from.slot])} and ${DAYS[d.over.day]} ${t(SLOT_EN[d.over.slot])}`, { undo: () => set({ week: before }) });
   };
+  const commit = (dish: string, spot: Spot, at: number) => {
+    const before = useStore.getState().week;
+    setMeal(spot.day, spot.slot, replaceDish(before[spot.day][spot.slot], at, dish));
+    setFly(null);
+    router.setParams({ add: '' });
+    haptic.done();
+    toast(`${t('Added to')} ${DAYS[spot.day]} ${t(SLOT_EN[spot.slot])}`, { undo: () => set({ week: before }) });
+  };
+  /** The picked dish's photo lifts off the top card and lands, `size` wide, with its middle at x, y. */
+  const flyTo = (dish: string, a: Rect, o: Rect | null, to: { x: number; y: number; size: number }, then: () => void) => {
+    flyPos.setValue({ x: a.x - (o?.x ?? 0), y: a.y - (o?.y ?? 0) });
+    flyScale.setValue(1);
+    setFly({ id: dish, x: 0, y: 0 });
+    haptic.lift();
+    Animated.parallel([
+      Animated.timing(flyPos, { toValue: { x: to.x - FLY / 2, y: to.y - FLY / 2 }, duration: 1100, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }),
+      Animated.sequence([
+        Animated.timing(flyScale, { toValue: 1.15, duration: 300, useNativeDriver: true }),
+        Animated.timing(flyScale, { toValue: to.size / FLY, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      ]),
+    ]).start(then);
+  };
+  const tapMeal = async (spot: Spot) => {
+    if (!adding) return router.push({ pathname: '/swap', params: { day: spot.day, slot: spot.slot } });
+    if (fly || holding.current) return;
+    const [a, b, o] = await Promise.all([measure(pick.current), measure(tiles.get(key(spot)) ?? null), measure(layer.current)]);
+    if (!a || !b) return commit(adding.id, spot, 0);
+    flyTo(adding.id, a, o, { x: b.x - (o?.x ?? 0) + b.w / 2, y: b.y - (o?.y ?? 0) + 33, size: 46 }, () => commit(adding.id, spot, 0));
+  };
+
+  const beginHold = async (spot: Spot, px: number, py: number) => {
+    const dishes = week[spot.day][spot.slot].filter((id) => BY_ID[id]);
+    if (!dishes.length || fly || holding.current) return;
+    const [b, o] = await Promise.all([measure(tiles.get(key(spot)) ?? null), measure(layer.current)]);
+    // Let go while we were measuring: nothing to show.
+    if (!b || !o || pressed.current !== key(spot) || holding.current) return;
+    const tile = { ...b, x: b.x - o.x, y: b.y - o.y };
+    const box = holdBox(dishes.length, tile, o);
+    haptic.lift();
+    open.setValue(0);
+    showHold({ spot, dishes, tile, layer: o, box, sel: holdPick(box, tile, dishes.length, px - o.x, py - o.y), moved: false, done: false });
+    Animated.spring(open, { toValue: 1, useNativeDriver: true, speed: 15, bounciness: 8 }).start();
+  };
+  const slideHold = (px: number, py: number) => {
+    const h = holding.current;
+    if (!h || h.done) return;
+    const sel = holdPick(h.box, h.tile, h.dishes.length, px - h.layer.x, py - h.layer.y);
+    if (sel !== h.sel) { haptic.select(); showHold({ ...h, sel }); }
+  };
+  const closeHold = (then?: () => void) =>
+    Animated.timing(open, { toValue: 0, duration: 240, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { showHold(null); then?.(); });
+  const endHold = async (cancel = false) => {
+    const h = holding.current;
+    if (!h || h.done) return;
+    if (cancel || h.sel < 0 || !adding) { holding.current = { ...h, done: true }; return closeHold(); }
+    const dish = adding.id, at = h.sel;
+    holding.current = { ...h, done: true };
+    const a = await measure(pick.current);
+    const land = () => {
+      // The new dish takes its place in the pop-up, which then folds back into the meal.
+      setFly(null);
+      showHold({ ...h, dishes: h.dishes.map((x, k) => (k === at ? dish : x)), done: true });
+      setTimeout(() => closeHold(() => commit(dish, h.spot, week[h.spot.day][h.spot.slot].indexOf(h.dishes[at]))), 420);
+    };
+    if (!a) return land();
+    const left = h.box.x + (h.box.w - h.box.item * h.dishes.length) / 2;
+    flyTo(dish, a, h.layer, { x: left + h.box.item * (at + 0.5), y: h.box.y + 8 + 22 + 10 + 28, size: 60 }, land);
+  };
   // Built each render; it reads the finger from the event, so nothing is lost when the page re-renders mid-drag.
   // eslint-disable-next-line react-hooks/refs -- the callbacks read refs during the gesture, not during render
   const pan = PanResponder.create({
-    onMoveShouldSetPanResponderCapture: () => !!drag.current,
-    onPanResponderGrant: () => { if (drag.current) drag.current.moved = true; },
-    onPanResponderMove: (e) => place(e.nativeEvent.pageX, e.nativeEvent.pageY),
-    onPanResponderRelease: finish,
-    onPanResponderTerminate: finish,
+    onMoveShouldSetPanResponderCapture: () => !!drag.current || !!holding.current,
+    onPanResponderGrant: () => {
+      if (drag.current) drag.current.moved = true;
+      if (holding.current) holding.current.moved = true;
+    },
+    onPanResponderMove: (e) => (holding.current ? slideHold : place)(e.nativeEvent.pageX, e.nativeEvent.pageY),
+    onPanResponderRelease: () => { if (holding.current) endHold(); else finish(); },
+    onPanResponderTerminate: () => { if (holding.current) endHold(true); else finish(); },
   });
 
   const dragged = from ? week[from.day][from.slot] : [];
 
   return (
-    <Screen tabs scroll={!from} title={t('Week')} kicker={`${start.getDate()} ${MONTHS[start.getMonth()]} to ${end.getDate()} ${MONTHS[end.getMonth()]}`}
+    <Screen tabs scroll={!from && !hold} title={t('Week')} kicker={`${start.getDate()} ${MONTHS[start.getMonth()]} to ${end.getDate()} ${MONTHS[end.getMonth()]}`}
       overlay={
         <View ref={(v) => { layer.current = v as unknown as El; }} pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {hold && <HoldPicker box={hold.box} from={{ x: hold.tile.x + hold.tile.w / 2, y: hold.tile.y + hold.tile.h / 2 }} dishes={hold.dishes} sel={hold.sel} done={hold.done} open={open} />}
           {fly && (
             <Animated.View style={[s.fly, { transform: [...flyPos.getTranslateTransform(), { scale: flyScale }] }]}>
               <DishPhoto recipe={BY_ID[fly.id]} height={FLY} radius={FLY / 2} />
@@ -157,6 +238,7 @@ export default function Week() {
             </Animated.View>
             <T style={{ fontFamily: F.semi, fontSize: 14, color: C.green }}>{t('Tap the dish you would like to swap')}</T>
           </Animated.View>
+          <T v="sub" style={{ fontSize: 12, textAlign: 'center' }}>{t('Hold a meal to choose which of its dishes to swap.')}</T>
           <T v="sub" style={{ fontSize: 12, textAlign: 'center' }}>{t('Greyed meals do not fit your food choices.')}</T>
           <View style={s.pickClose}><IconBtn name="close" label={t('Cancel')} onPress={() => router.setParams({ add: '' })} /></View>
         </View>
@@ -269,41 +351,21 @@ export default function Week() {
                 const isFrom = key(from) === key(spot);
                 const isOver = !!from && key(over) === key(spot) && !isFrom;
                 const blocked = isOver && !!(cannotGo(week[from.day][from.slot], spot, prefs) || cannotGo(meal, from, prefs));
-                const press = async () => {
-                  if (!adding) return router.push({ pathname: '/swap', params: { day: i, slot } });
-                  if (fly) return;
-                  const [a, b, o] = await Promise.all([measure(pick.current), measure(tiles.get(key(spot)) ?? null), measure(layer.current)]);
-                  const put = () => {
-                    const before = useStore.getState().week;
-                    setMeal(i, slot, [adding.id, ...meal.slice(1)]);
-                    setFly(null);
-                    router.setParams({ add: '' });
-                    haptic.done();
-                    toast(`${t('Added to')} ${DAYS[i]} ${t(SLOT_EN[slot])}`, { undo: () => set({ week: before }) });
-                  };
-                  if (!a || !b) return put();
-                  // The picked dish's photo lifts off the card and lands in the centre of the tapped meal.
-                  const ox = o?.x ?? 0, oy = o?.y ?? 0;
-                  flyPos.setValue({ x: a.x - ox, y: a.y - oy });
-                  flyScale.setValue(1);
-                  setFly({ id: adding.id, x: 0, y: 0 });
-                  haptic.lift();
-                  Animated.parallel([
-                    Animated.timing(flyPos, { toValue: { x: b.x - ox + b.w / 2 - FLY / 2, y: b.y - oy + 10 + 23 - FLY / 2 }, duration: 1100, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }),
-                    Animated.sequence([
-                      Animated.timing(flyScale, { toValue: 1.15, duration: 300, useNativeDriver: true }),
-                      Animated.timing(flyScale, { toValue: 46 / FLY, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-                    ]),
-                  ]).start(put);
-                };
                 return (
                   <Pressable key={slot} ref={(v) => { tiles.set(key(spot), v as unknown as El); }} accessibilityRole="button"
                     accessibilityLabel={`${DAYS[i]} ${t(SLOT_EN[slot])}: ${main ? name(main) : t('Add a dish')}`}
-                    disabled={!fits} onPress={press} delayLongPress={280}
-                    onLongPress={(e) => { begin(spot, e); }}
+                    disabled={!fits} onPress={() => { tapMeal(spot); }} delayLongPress={280}
+                    // Screen readers cannot hold and slide, so each dish is offered as an action instead.
+                    accessibilityActions={adding && main ? meal.map((id, k) => ({ name: `${k}`, label: `${t('Swap')} ${BY_ID[id] ? name(BY_ID[id]) : id}` })) : undefined}
+                    onAccessibilityAction={(e) => { if (adding) commit(adding.id, spot, +e.nativeEvent.actionName); }}
+                    onPressIn={() => { pressed.current = key(spot); }}
+                    onLongPress={(e) => { if (adding) beginHold(spot, e.nativeEvent.pageX, e.nativeEvent.pageY); else begin(spot, e); }}
                     // Held but let go without moving: drop the drag.
-                    onPressOut={() => setTimeout(() => { if (drag.current && !drag.current.moved) finish(); }, 0)}
-                    style={({ pressed }) => [s.tile, !fits && { opacity: 0.35 }, pressed && !from && { backgroundColor: C.tint },
+                    onPressOut={() => setTimeout(() => {
+                      if (drag.current && !drag.current.moved) finish();
+                      if (!holding.current?.moved) { pressed.current = ''; endHold(); }
+                    }, 0)}
+                    style={({ pressed: down }) => [s.tile, !fits && { opacity: 0.35 }, down && !from && { backgroundColor: C.tint },
                       isFrom && s.tileFrom, isOver && (blocked ? s.tileNo : s.tileOver)]}>
                     {main ? (
                       <>
