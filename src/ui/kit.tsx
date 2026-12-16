@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useT } from '../lib/i18n';
@@ -284,11 +284,11 @@ function TabBar() {
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /** `overlay` floats above the page (used for a dish being dragged); `scroll={false}` holds the page still. */
-export function Screen({ children, title, kicker, back, tabs, footer, overlay, scroll = true }: { children: ReactNode; title?: string; kicker?: string; back?: boolean; tabs?: boolean; footer?: ReactNode; overlay?: ReactNode; scroll?: boolean }) {
+export function Screen({ children, title, kicker, back, tabs, footer, overlay, scroll = true, scrollRef }: { children: ReactNode; title?: string; kicker?: string; back?: boolean; tabs?: boolean; footer?: ReactNode; overlay?: ReactNode; scroll?: boolean; scrollRef?: RefObject<ScrollViewInstance | null> }) {
   const t = useT();
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView scrollEnabled={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ScrollView ref={scrollRef} scrollEnabled={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {back && <View style={{ marginLeft: -10 }}><IconBtn name="back" label={t('Back')} onPress={goBack} /></View>}
         {kicker ? <T v="label">{kicker}</T> : null}
         {title ? <T v="h1">{title}</T> : null}

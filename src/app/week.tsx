@@ -249,8 +249,8 @@ export default function Week() {
         </View>
       )}
       {(mode === 'grid' || adding) && <View {...pan.panHandlers} style={{ gap: 8 }}>
-        <Row style={{ gap: 6, paddingLeft: 52, paddingRight: 6 }}>
-          {SLOTS.map((slot) => <T key={slot} v="label" style={{ flex: 1, fontSize: 12 }}>{t(SLOT_EN[slot])}</T>)}
+        <Row style={{ gap: 6, paddingLeft: 53, paddingRight: 7 }}>
+          {SLOTS.map((slot) => <T key={slot} v="label" style={{ flex: 1, fontSize: 12, textAlign: 'center' }}>{t(SLOT_EN[slot])}</T>)}
         </Row>
         {week.map((day, i) => {
           const isToday = i === today;
