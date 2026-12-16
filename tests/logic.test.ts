@@ -92,3 +92,21 @@ test('plate status and week start', () => {
   assert.equal(plateTotals([['phulka']]).find((r) => r.group === 'cereal')!.have, 60);
   assert.equal(iso(mondayOf(new Date(2027, 0, 13))), '2027-01-11');
 });
+
+test('a dish beside the main is swapped for the same kind of dish, inside the food rules', () => {
+  const p: Prefs = { ...DEFAULT_PREFS, avoid: ['Gluten'] };
+  const week = makeWeek(p, 3);
+  for (let day = 0; day < 7; day++) {
+    for (const slot of ['lunch', 'dinner'] as const) {
+      week[day][slot].forEach((id, at) => {
+        const options = swapOptions(week, p, day, slot, 'similar', 0, at);
+        assert.ok(options.length > 0, `options for ${id}`);
+        for (const o of options) {
+          assert.equal(o.role, BY_ID[id].role);
+          assert.ok(allowed(o, p, day));
+          assert.ok(!week[day][slot].includes(o.id));
+        }
+      });
+    }
+  }
+});

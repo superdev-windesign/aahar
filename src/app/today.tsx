@@ -145,7 +145,7 @@ export default function Today() {
               ) : (
                 <Press onPress={swap} label={`${t('Swap')} ${t(SLOT_EN[slot])}`} style={[st.swapBtn, isNow && st.swapNow]}>
                   <Icon name="swap" size={18} color={C.green} weight="bold" />
-                  <T style={{ fontFamily: F.semi, color: C.green }}>{t('Swap this dish')}</T>
+                  <T style={{ fontFamily: F.semi, color: C.green }}>{t(meal.length > 1 ? 'Swap a dish' : 'Swap this dish')}</T>
                 </Press>
               )}
             </View>

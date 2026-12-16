@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { BY_ID, type Recipe } from '../data/recipes';
 import { SLOT_EN } from '../lib/actions';
 import { DAYS } from '../lib/dates';
 import { haptic } from '../lib/haptics';
 import { useDishName, useT } from '../lib/i18n';
-import { dishesNutrition, recipeNutrition } from '../lib/nutrition';
-import { allowed, isNonVeg, mealNonVeg, swapOptions, type Slot } from '../lib/planner';
+import { recipeNutrition } from '../lib/nutrition';
+import { allowed, isNonVeg, swapOptions, type Slot } from '../lib/planner';
 import { useStore } from '../lib/store';
 import { C, F } from '../theme';
 import { Dish, DishPhoto } from '../ui/Dish';
@@ -21,6 +21,7 @@ type Trade = { next: string; old?: string; meal: string[]; options: Recipe[]; ph
 
 const BIG = 150;
 const SMALL = 60;
+const KIND: Record<string, string> = { staple: 'Roti or rice', side: 'Side dish', sweet: 'Sweet' };
 const EASE = Easing.bezier(0.45, 0.05, 0.2, 1);
 const measure = (v?: El | null) => new Promise<Rect | null>((done) => {
   if (!v) return done(null);
@@ -38,6 +39,8 @@ export default function Swap() {
   const { week, prefs, custom, setMeal, set } = useStore();
   const [filter, setFilter] = useState<'similar' | 'quick' | 'light'>('similar');
   const [offset, setOffset] = useState(0);
+  // Which dish of the meal is being swapped: 0 is the main, the rest are the dishes beside it.
+  const [at, setAt] = useState(0);
   const [trade, setTrade] = useState<Trade | null>(null);
 
   const scroller = useRef<ScrollViewInstance | null>(null);
@@ -67,32 +70,42 @@ export default function Swap() {
 
   if (!week[day]) return <Screen back title={t('Swap')}><T>No plan yet.</T></Screen>;
 
-  const own = custom.filter((r) => r.role === (slot === 'breakfast' ? 'breakfast' : 'main') && allowed(r, prefs, day));
+  const own = at > 0 ? [] : custom.filter((r) => r.role === (slot === 'breakfast' ? 'breakfast' : 'main') && allowed(r, prefs, day));
   const meal = trade?.meal ?? week[day][slot];
-  const options = trade?.options ?? [...own, ...swapOptions(week, prefs, day, slot, filter, offset)];
+  const options = trade?.options ?? [...own, ...swapOptions(week, prefs, day, slot, filter, offset, at)];
   const done = trade?.phase === 'done';
-  const now = done ? [trade.next, ...meal.slice(1)] : meal;
-  const main = BY_ID[now[0]];
-  const total = dishesNutrition(now);
+  const now = done ? (meal.length ? meal.map((id, i) => (i === at ? trade.next : id)) : [trade.next]) : meal;
+  const main = BY_ID[now[at]];
+  const facts = main && recipeNutrition(main);
+  const many = meal.length > 1;
+
+  const choose = (i: number) => {
+    if (busy.current || i === at) return;
+    haptic.select();
+    setAt(i); setOffset(0);
+    enter.setValue(0.7);
+    Animated.timing(enter, { toValue: 1, duration: 380, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
+  };
 
   const use = async (next: string) => {
     if (busy.current) return;
     busy.current = true;
     const before = useStore.getState().week;
-    // An empty lunch or dinner gets a roti alongside; otherwise the sides stay.
-    const sides = meal.length ? meal.slice(1) : slot !== 'breakfast' && allowed(BY_ID.phulka, prefs, day) ? ['phulka'] : [];
-    const started = { next, old: meal[0], meal, options };
+    // Only the chosen dish changes. An empty lunch or dinner gets a roti alongside.
+    const after = meal.length ? meal.map((id, i) => (i === at ? next : id))
+      : slot !== 'breakfast' && allowed(BY_ID.phulka, prefs, day) ? [next, 'phulka'] : [next];
+    const started = { next, old: meal[at], meal, options };
     const told = () => toast(`${t('Swapped')}: ${name(BY_ID[next])}`, { undo: () => set({ week: before }) });
 
     const [from, origin] = await Promise.all([measure(rows.current.get(next)), measure(layer.current)]);
     // Saved on the tap itself, so leaving early never loses the choice.
     setTrade({ ...started, phase: 'lift' });
-    setMeal(day, slot, [next, ...sides]);
+    setMeal(day, slot, after);
     haptic.lift();
     const ox = origin?.x ?? 0, oy = origin?.y ?? 0;
-    const at = (r: Rect) => ({ x: r.x - ox + r.w / 2 - BIG / 2, y: r.y - oy + r.h / 2 - BIG / 2 });
+    const spot = (r: Rect) => ({ x: r.x - ox + r.w / 2 - BIG / 2, y: r.y - oy + r.h / 2 - BIG / 2 });
     if (from) {
-      upPos.setValue(at(from));
+      upPos.setValue(spot(from));
       upScale.setValue(SMALL / BIG);
       // It lifts off the list while the page scrolls up to the dish it will replace.
       scroller.current?.scrollTo({ y: 0, animated: true });
@@ -103,14 +116,14 @@ export default function Swap() {
       ]);
       const [to, row] = await Promise.all([measure(top.current), measure(rows.current.get(next))]);
       if (alive.current && to) {
-        downPos.setValue(at(to));
+        downPos.setValue(spot(to));
         downScale.setValue(1);
         setTrade({ ...started, phase: 'fly' });
         const move = { duration: 900, easing: EASE, useNativeDriver: true };
         await run(Animated.parallel([
-          Animated.timing(upPos, { toValue: at(to), ...move }),
+          Animated.timing(upPos, { toValue: spot(to), ...move }),
           Animated.timing(upScale, { toValue: 1, ...move }),
-          Animated.timing(downPos, { toValue: at(row ?? from), ...move }),
+          Animated.timing(downPos, { toValue: spot(row ?? from), ...move }),
           Animated.timing(downScale, { toValue: SMALL / BIG, ...move }),
         ]));
       }
@@ -121,7 +134,11 @@ export default function Swap() {
     setTrade({ ...started, phase: 'done' });
     await run(Animated.timing(words, { toValue: 1, duration: 260, useNativeDriver: true }));
     await wait(800);
-    if (alive.current) goBack();
+    if (!alive.current) return;
+    // A one-dish meal is finished. With more dishes, stay so the next one can be swapped too.
+    if (!many) return goBack();
+    setTrade(null); setOffset(0);
+    busy.current = false;
   };
 
   const rise = { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [220, 0] }) }, { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] };
@@ -130,6 +147,7 @@ export default function Swap() {
 
   return (
     <Screen back title={`${t('Swap')} · ${t(SLOT_EN[slot])}`} kicker={DAYS[day]} scrollRef={scroller}
+      footer={many ? <Btn title={t('Done')} onPress={goBack} /> : undefined}
       overlay={
         <View ref={(v) => { layer.current = v as unknown as El; }} pointerEvents="none" style={StyleSheet.absoluteFill}>
           {trade?.old && BY_ID[trade.old] && (
@@ -144,6 +162,24 @@ export default function Swap() {
           )}
         </View>
       }>
+      {many && (
+        <View style={{ gap: 8 }}>
+          <T v="sub">{t('This meal has')} {meal.length} {t('dishes')}. {t('Which one do you want to change?')}</T>
+          <Row style={{ gap: 8, alignItems: 'stretch' }}>
+            {now.map((id, i) => {
+              const on = i === at;
+              const r = BY_ID[id];
+              return r && (
+                <Pressable key={i} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={name(r)} onPress={() => choose(i)} style={[st.part, on && st.partOn]}>
+                  <Dish recipe={r} size={44} />
+                  <T numberOfLines={1} style={{ fontSize: 11, lineHeight: 15, color: on ? C.green : C.sub }}>{t(i === 0 ? 'Main dish' : KIND[r.role] ?? 'Side dish')}</T>
+                  <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 12, lineHeight: 16, textAlign: 'center' }}>{name(r)}</T>
+                </Pressable>
+              );
+            })}
+          </Row>
+        </View>
+      )}
       <View style={st.now}>
         {/* The still outer box is what gets measured; the photo inside rises into it. */}
         <View ref={(v) => { top.current = v as unknown as El; }} collapsable={false} style={{ width: BIG, height: BIG }}>
@@ -159,11 +195,10 @@ export default function Swap() {
             {main && (
               <>
                 <Row style={{ gap: 8 }}>
-                  <Mark nonVeg={mealNonVeg(now)} />
+                  <Mark nonVeg={isNonVeg(main)} />
                   <T style={{ flexShrink: 1, fontFamily: F.head, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{name(main)}</T>
                 </Row>
-                {now.length > 1 && <T v="sub" style={{ textAlign: 'center' }}>+ {now.slice(1).map((id) => name(BY_ID[id])).join(', ')}</T>}
-                {total.kcal > 0 && <T v="sub">{Math.round(total.kcal)} kcal · {Math.round(total.p)} g {t('protein')}</T>}
+                {facts && facts.kcal > 0 && <T v="sub">{Math.round(facts.kcal)} kcal · {Math.round(facts.p)} g {t('protein')}</T>}
               </>
             )}
           </Animated.View>
@@ -207,7 +242,7 @@ export default function Swap() {
         );
       })}
       <Btn kind="outline" title={t('Show 4 more')} onPress={() => { if (!busy.current) setOffset(offset + 4); }} />
-      <Btn kind="link" title={t('Add my own dish')} onPress={() => router.push('/add-dish')} />
+      {at === 0 && <Btn kind="link" title={t('Add my own dish')} onPress={() => router.push('/add-dish')} />}
     </Screen>
   );
 }
@@ -215,6 +250,8 @@ export default function Swap() {
 const st = StyleSheet.create({
   now: { alignItems: 'center', gap: 12, paddingBottom: 4 },
   round: { width: BIG, height: BIG, borderRadius: BIG / 2, borderWidth: 4, borderColor: '#FFFFFF', overflow: 'hidden', backgroundColor: C.tint },
+  part: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1.5, borderColor: C.border, backgroundColor: C.card },
+  partOn: { borderColor: C.green, backgroundColor: C.tint },
   empty: { width: BIG, height: BIG, borderRadius: BIG / 2, borderWidth: 2, borderStyle: 'dashed', borderColor: '#9FC7AA', backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },
   hint: { flexDirection: 'row', alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.tint },
   fly: { position: 'absolute', left: 0, top: 0, width: BIG, height: BIG, borderRadius: BIG / 2, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 10 },

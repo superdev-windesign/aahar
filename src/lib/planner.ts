@@ -90,11 +90,17 @@ export function makeWeek(prefs: Prefs, seed = 1): Day[] {
   });
 }
 
-/** Up to four like-for-like options for a slot. */
-export function swapOptions(week: Day[], prefs: Prefs, day: number, slot: Slot, filter: 'similar' | 'quick' | 'light', offset = 0): Recipe[] {
-  const current = BY_ID[week[day][slot][0]];
-  const used = new Set(week.flatMap((d, i) => (Math.abs(i - day) < 5 ? SLOTS.map((s) => d[s][0]) : [])));
-  const all = candidates(slot === 'breakfast' ? 'breakfast' : 'main', prefs, day).filter((r) => r.id !== current?.id);
+/**
+ * Up to four like-for-like options for one dish of a meal: a main for the main (at = 0), and for the
+ * dishes beside it the same kind of dish, so a roti is swapped for a roti or rice and a sabzi for a sabzi.
+ */
+export function swapOptions(week: Day[], prefs: Prefs, day: number, slot: Slot, filter: 'similar' | 'quick' | 'light', offset = 0, at = 0): Recipe[] {
+  const meal = week[day][slot];
+  const current = BY_ID[meal[at]];
+  const role: Role = at === 0 ? (slot === 'breakfast' ? 'breakfast' : 'main') : current?.role ?? 'side';
+  // Staples repeat through the week by design; every other dish should not come back within 5 days.
+  const used = new Set(role === 'staple' ? [] : week.flatMap((d, i) => (Math.abs(i - day) < 5 ? SLOTS.flatMap((s) => d[s]) : [])));
+  const all = candidates(role, prefs, day).filter((r) => !meal.includes(r.id));
   const fresh = all.filter((r) => !used.has(r.id));
   const base = current ? recipeNutrition(current) : { kcal: 350, p: 12 };
   const key = (r: Recipe) => {
