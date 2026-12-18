@@ -17,6 +17,17 @@ const FILTERS: [string, IconName, (r: Recipe) => boolean][] = [
   ['Millets', 'grain', (r) => r.items.some(([i]) => i === 'bajra' || i === 'jowar')],
 ];
 
+// Shelves for the For you page: one sideways row per kind of dish.
+const SHELVES: [string, IconName, (r: Recipe) => boolean][] = [
+  ['Breakfast', 'today', (r) => r.role === 'breakfast'],
+  ['Dal and curries', 'dal', (r) => r.role === 'main' && r.kind === 'curry'],
+  ['Dry sabzi', 'leaf', (r) => r.role === 'main' && r.kind === 'dry'],
+  ['Rice and pulao', 'grain', (r) => r.role === 'main' && r.kind === 'grain'],
+  ['Breads and snacks', 'plate', (r) => r.role === 'main' && (r.kind === 'flat' || r.kind === 'pieces')],
+  ['Sweets', 'party', (r) => r.role === 'sweet'],
+];
+const SHELF_SIZE = 8;
+
 export default function Feed() {
   const t = useT();
   const name = useDishName();
@@ -25,6 +36,7 @@ export default function Feed() {
   const [filter, setFilter] = useState('For you');
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(false);
+  const [shelf, setShelf] = useState<string | null>(null);
   const pickFilter = (l: string) => { if (l !== filter) haptic.select(); setFilter(l); };
   const [week] = useState(() => Math.floor(Date.now() / 6.048e8));
   const fits = (r: Recipe) => (NEW_IDS.has(r.id) || (r.role !== 'staple' && r.role !== 'side')) && [0, 1, 2, 3, 4, 5, 6].some((d) => allowed(r, prefs, d));
@@ -42,6 +54,8 @@ export default function Feed() {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hay = (r: Recipe) => [r.name, r.hi, r.cuisine, ...r.items.map(([i]) => `${ING[i]?.name ?? ''} ${ING[i]?.hi ?? ''}`)].join(' ').toLowerCase();
   const found = words.length ? ALL_RECIPES.filter((r) => fits(r) && words.every((w) => hay(r).includes(w))) : [];
+  const shelves = SHELVES.map(([l, icon, test], k) => ({ l, icon, all: ALL_RECIPES.filter((r) => fits(r) && test(r)), k })).filter((x) => x.all.length > 0);
+  const openShelf = shelves.find((x) => x.l === shelf);
   const stats = (r: Recipe) => { const n = recipeNutrition(r); return `${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g ${t('protein')}`; };
 
   const row = (r: Recipe, i: number) => (
@@ -60,14 +74,31 @@ export default function Feed() {
         </Rise>
   );
 
+  const mini = (r: Recipe, sub?: string, cap = false) => (
+    <Press key={r.id} onPress={() => open(r)} label={name(r)} style={st.mini}>
+      <DishPhoto recipe={r} height={110} radius={14} />
+      <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 14, lineHeight: 19, marginTop: 8 }}>{name(r)}</T>
+      {sub ? <T v="sub" numberOfLines={1} style={[{ fontSize: 12, lineHeight: 16 }, cap && { textTransform: 'capitalize' }]}>{sub}</T> : null}
+    </Press>
+  );
+
   const addBtn = (r: Recipe, light = false) => inWeek.has(r.id)
     ? <View style={[st.added, light && { backgroundColor: 'rgba(255,255,255,0.9)' }]}><Row style={{ gap: 4 }}><Icon name="check" size={14} color={C.green} weight="bold" /><T style={{ color: C.green, fontFamily: F.semi, fontSize: 12 }}>{t('In your week')}</T></Row></View>
     : <Press onPress={() => { haptic.tap(); add(r); }} label={`${t('Add to my week')}: ${name(r)}`} style={[st.add, light && st.addLight]}>
         <T style={{ color: light ? C.text : '#FFFFFF', fontFamily: F.semi, fontSize: 13 }}>+ {t('Add to week')}</T>
       </Press>;
 
+  if (openShelf) return (
+    <Screen key={openShelf.l} tabs title={t(openShelf.l)} kicker={`${openShelf.all.length} ${t('dishes')}`}>
+      <Pressable accessibilityRole="button" onPress={() => setShelf(null)} style={st.back}>
+        <Row style={{ gap: 6 }}><Icon name="back" size={18} color={C.green} weight="bold" /><T style={{ color: C.green, fontFamily: F.semi }}>{t('Discover')}</T></Row>
+      </Pressable>
+      {openShelf.all.map(row)}
+    </Screen>
+  );
+
   return (
-    <Screen tabs title={t('Discover')} kicker={t('New picks every week')}>
+    <Screen key="feed" tabs title={t('Discover')} kicker={t('New picks every week')}>
       <Row style={{ gap: 4 }}>
         <View style={[st.search, focus && st.searchOn]}>
           <Icon name="search" size={18} color={C.sub} />
@@ -155,8 +186,29 @@ export default function Feed() {
         </>
       )}
 
-      {rest.length > 0 && <T v="h2">{filter === 'New dishes' ? `${t('All new dishes')} · ${picks.length}` : t('More to try')}</T>}
-      {rest.map(row)}
+      {filter === 'For you' ? shelves.map(({ l, icon, all, k }) => (
+        <View key={l} style={{ gap: 10, marginTop: 6 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Row style={{ gap: 8, flex: 1 }}><Icon name={icon} size={22} color={C.green} weight="duotone" /><T v="h2" style={{ marginTop: 0, flexShrink: 1 }} numberOfLines={1}>{t(l)}</T></Row>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${t('See all')}: ${t(l)}`} onPress={() => { haptic.select(); setShelf(l); }} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <T style={{ color: C.green, fontFamily: F.semi }}>{t('See all')} ({all.length})</T>
+            </Pressable>
+          </Row>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={162} decelerationRate="fast" style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
+            {pick(all, SHELF_SIZE, k * 3).map((r) => mini(r, `${Math.round(recipeNutrition(r).kcal)} kcal · ${r.time} min`))}
+            {all.length > SHELF_SIZE && (
+              <Press onPress={() => { haptic.select(); setShelf(l); }} label={`${t('See all')}: ${t(l)}`} style={[st.mini, st.more]}>
+                <View style={st.moreDot}><Icon name="next" size={20} color={C.green} weight="bold" /></View>
+                <T style={{ fontFamily: F.semi, color: C.green, textAlign: 'center' }}>{t('See all')}</T>
+                <T v="sub" style={{ fontSize: 12 }}>{all.length} {t('dishes')}</T>
+              </Press>
+            )}
+          </ScrollView>
+        </View>
+      )) : <>
+        {rest.length > 0 && <T v="h2">{filter === 'New dishes' ? `${t('All new dishes')} · ${picks.length}` : t('More to try')}</T>}
+        {rest.map(row)}
+      </>}
       </>}
     </Screen>
   );
@@ -179,6 +231,9 @@ const st = StyleSheet.create({
   addLight: { backgroundColor: '#FFFFFF' },
   added: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.tint, justifyContent: 'center' },
   newTag: { backgroundColor: C.turmericTint, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  more: { height: 160, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: C.tint },
+  moreDot: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   mini: { width: 150, borderRadius: 14, borderCurve: 'continuous' },
   card: { backgroundColor: C.card, borderRadius: R.xl, borderCurve: 'continuous', padding: 10, gap: 6, ...LIFT, shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
 });

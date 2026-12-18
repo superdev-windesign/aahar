@@ -44,7 +44,7 @@ const HI: Record<string, string> = {
   'to buy': 'खरीदना है', 'at home': 'घर में', 'Everything is at home': 'सब कुछ घर में है', 'Show ticked': 'टिक वाले दिखाएँ', 'Hide ticked': 'टिक वाले छिपाएँ',
   'Cook says these are finished': 'कुक के अनुसार ये खत्म हैं', 'Tap one when you have bought it.': 'खरीदने के बाद उस पर टैप करें।', 'finished': 'खत्म',
   'For you': 'आपके लिए', 'High protein': 'ज़्यादा प्रोटीन', 'Under 20 min': '20 मिनट से कम', 'Millets': 'मोटा अनाज', 'protein': 'प्रोटीन',
-  'Six picks, changing every week': 'हर हफ़्ते छह नए व्यंजन', 'Pick of the week': 'इस हफ़्ते की पसंद', 'More to try': 'और आज़माएँ',
+  'Six picks, changing every week': 'हर हफ़्ते छह नए व्यंजन', 'Pick of the week': 'इस हफ़्ते की पसंद', 'More to try': 'और आज़माएँ', 'Dal and curries': 'दाल और करी', 'Dry sabzi': 'सूखी सब्ज़ी', 'Rice and pulao': 'चावल और पुलाव', 'Breads and snacks': 'रोटी, पराठे और नाश्ते', 'Sweets': 'मिठाइयाँ',
   'Already in your week': 'पहले से आपके हफ़्ते में है', 'In your week': 'हफ़्ते में है', 'Nothing matches this filter with your food choices.': 'आपकी पसंद में इस फ़िल्टर से कुछ नहीं मिला।',
   'Vegetarian': 'शाकाहारी', 'Eggetarian': 'अंडा-शाकाहारी', 'Non-veg': 'मांसाहारी', 'Jain': 'जैन', 'Vegan': 'वीगन', 'Mixed': 'मिला-जुला', 'home': 'घर',
   'adults': 'बड़े', 'children': 'बच्चे', 'seniors': 'बुज़ुर्ग', 'Up to': 'अधिकतम', 'Saved on this phone only': 'सिर्फ़ इसी फ़ोन में सेव', 'Cook': 'कुक', 'Settings': 'सेटिंग',
