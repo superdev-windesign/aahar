@@ -284,16 +284,19 @@ function TabBar() {
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /** `overlay` floats above the page (used for a dish being dragged); `scroll={false}` holds the page still. */
-export function Screen({ children, title, kicker, back, tabs, footer, overlay, scroll = true, scrollRef }: { children: ReactNode; title?: string; kicker?: string; back?: boolean; tabs?: boolean; footer?: ReactNode; overlay?: ReactNode; scroll?: boolean; scrollRef?: RefObject<ScrollViewInstance | null> }) {
+export function Screen({ children, title, kicker, back, tabs, footer, overlay, scroll = true, scrollRef, fill }: { children: ReactNode; title?: string; kicker?: string; back?: boolean; tabs?: boolean; footer?: ReactNode; overlay?: ReactNode; scroll?: boolean; scrollRef?: RefObject<ScrollViewInstance | null>; fill?: boolean }) {
   const t = useT();
+  // `fill`: the page does not scroll as a whole; it fills the screen and scrolls its own parts.
+  const Body = fill ? View : ScrollView;
+  const body = fill ? { style: [styles.content, { flex: 1, paddingBottom: 0 }] } : { ref: scrollRef, scrollEnabled: scroll, contentContainerStyle: styles.content, keyboardShouldPersistTaps: 'handled' as const, keyboardDismissMode: 'on-drag' as const };
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView ref={scrollRef} scrollEnabled={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <Body {...body}>
         {back && <View style={{ marginLeft: -10 }}><IconBtn name="back" label={t('Back')} onPress={goBack} /></View>}
         {kicker ? <T v="label">{kicker}</T> : null}
         {title ? <T v="h1">{title}</T> : null}
         {children}
-      </ScrollView>
+      </Body>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
       {tabs ? <TabBar /> : null}
       {overlay}
