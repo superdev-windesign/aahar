@@ -7,7 +7,7 @@ import { DEFAULT_PREFS, makeWeek, type Day, type Meal, type Prefs, type Slot } f
 
 export type Cook = { name: string; lang: 'hi' | 'en'; phone: string; via: 'app' | 'whatsapp'; canReport: boolean; linked?: boolean };
 /** What belongs to one family. Everything else (language, cook sign-in, Google) is the phone's. */
-const FAMILY_KEYS = ['onboarded', 'prefs', 'week', 'weekStart', 'seed', 'cook', 'cookCardHidden', 'cookSeen', 'done',
+const FAMILY_KEYS = ['onboarded', 'prefs', 'week', 'weekStart', 'seed', 'cook', 'cookCardHidden', 'cookSeen', 'done', 'cooking',
   'finished', 'have', 'faiths', 'custom', 'links', 'homeToken', 'homeId'] as const;
 type FamilyKey = typeof FAMILY_KEYS[number];
 /** A family other than the open one. snap is its saved data; null when it is only on the server so far. */
@@ -16,6 +16,8 @@ export type Family = { id: string; name: string; homeId: number; snap: Partial<P
 type State = {
   onboarded: boolean; lang: 'en' | 'hi'; prefs: Prefs; week: Day[]; weekStart: string; seed: number;
   cook: Cook | null; cookCardHidden: boolean; cookSeen: string; done: Record<string, boolean>;
+  /** Each dish of a meal: 1 while cooking, 2 once cooked. Key is date:slot:dish. */
+  cooking: Record<string, 1 | 2>;
   finished: string[]; have: string[]; faiths: string[]; custom: Recipe[]; links: Record<string, string>;
   /** Server sign-in for this family, and for a cook using this phone. */
   homeToken: string; cookToken: string;
@@ -48,7 +50,7 @@ type Actions = {
 const emptyWeek = (): Day[] => Array.from({ length: 7 }, () => ({ breakfast: [], lunch: [], dinner: [] }));
 const initial: State = {
   onboarded: false, lang: 'en', prefs: DEFAULT_PREFS, week: [], weekStart: '', seed: 1,
-  cook: null, cookCardHidden: false, cookSeen: '', done: {}, finished: [], have: [],
+  cook: null, cookCardHidden: false, cookSeen: '', done: {}, cooking: {}, finished: [], have: [],
   faiths: ['Hindu', 'Punjabi'], custom: [], links: {}, homeToken: '', cookToken: '', installChecked: false, googleEmail: '', cookRemind: -1,
   familyId: 'f1', familyName: '', homeId: 0, families: [],
 };
@@ -68,7 +70,7 @@ export const useStore = create<State & Actions>()(
       setPrefs: (p) => set({ prefs: { ...get().prefs, ...p } }),
       generate: (manual) => {
         const seed = get().seed + 1;
-        set({ seed, week: manual ? emptyWeek() : makeWeek(get().prefs, seed), weekStart: thisWeek(), have: [], done: {} });
+        set({ seed, week: manual ? emptyWeek() : makeWeek(get().prefs, seed), weekStart: thisWeek(), have: [], done: {}, cooking: {} });
       },
       rollWeek: () => { if (get().week.length && get().weekStart !== thisWeek()) get().generate(); },
       setMeal: (day, slot, meal) => set({ week: get().week.map((d, i) => (i === day ? { ...d, [slot]: meal } : d)) }),

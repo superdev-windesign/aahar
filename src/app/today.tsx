@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { logEvent, refreshHome } from '../lib/sync';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ING } from '../data/ingredients';
@@ -19,7 +19,6 @@ import { Btn, Card, Empty, Icon, IconBtn, Mark, Rise, Row, Screen, Section, T, T
 export default function Today() {
   const t = useT();
   const { width: winW } = useWindowDimensions();
-  const [openSlot, setOpenSlot] = useState<Slot | null>(null);
   const name = useDishName();
   const { week, cook, cookCardHidden, cookSeen, finished, faiths, lang, set, generate, done, familyName } = useStore();
   const d = todayIndex();
@@ -74,7 +73,7 @@ export default function Today() {
         const meal = day[slot].filter((id) => BY_ID[id]);
           const isDone = !!done[`${date}:${slot}`];
           const isNow = slot === next && !isDone;
-          const fit = (width - 96) / (meal.length - 0.28 * Math.max(0, meal.length - 1) + (isDone ? 0 : 0.44));
+          const fit = (width - 96) / (meal.length - 0.28 * Math.max(0, meal.length - 1) );
           const size = Math.max(56, Math.min(isNow ? 150 : 120, Math.floor(fit * (isNow ? 1 : 0.85))));
           const swap = () => router.push({ pathname: '/swap', params: { day: d, slot } });
           const add = () => router.push({ pathname: '/swap', params: { day: d, slot, add: '1' } });
@@ -84,18 +83,12 @@ export default function Today() {
               <View style={[st.meal, isNow && st.mealNext, isDone && st.mealDone]}>
                 <Row style={{ gap: 0, justifyContent: 'center' }}>
                   {meal.map((id, n) => (
-                    <Press key={`${id}-${n}`} label={name(BY_ID[id])} onPress={() => router.push(`/recipe/${id}`)}
+                    <Press key={`${id}-${n}`} label={name(BY_ID[id])} onPress={() => (meal.length > 1 ? router.push({ pathname: '/meal', params: { slot } }) : router.push({ pathname: '/recipe/[id]', params: { id, slot } }))}
                       style={[st.plate, { width: size, height: size, borderRadius: size / 2, marginLeft: n ? -size * 0.28 : 0, zIndex: 20 - n }]}>
                       <DishPhoto recipe={BY_ID[id]} height={size - 8} radius={(size - 8) / 2} />
                     </Press>
                   ))}
-                  {!isDone && (
-                    <Press label={`${t('Add dish')}: ${t(SLOT_EN[slot])}`} onPress={add}
-                      style={[st.plus, { width: size * 0.6, height: size * 0.6, borderRadius: size * 0.3, marginLeft: meal.length ? -size * 0.16 : 0 }]}>
-                      <Icon name="plus" size={20} color={C.green} />
-                    </Press>
-                  )}
-                </Row>
+                                  </Row>
                 <Row style={{ gap: 8, marginTop: 14 }}>
                   <Row style={{ flex: 1, gap: 6, flexWrap: 'wrap' }}>
                     {meal.length > 0 && <Mark nonVeg={mealNonVeg(meal)} />}
@@ -116,7 +109,7 @@ export default function Today() {
                 {isNow && meal.length > 0 && (
                   <Row style={{ gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
                     {meal.map((id, n) => (
-                      <Press key={`${id}-${n}`} label={name(BY_ID[id])} onPress={() => router.push(`/recipe/${id}`)} style={st.chip}>
+                      <Press key={`${id}-${n}`} label={name(BY_ID[id])} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id, slot } })} style={st.chip}>
                         <T style={{ fontFamily: n ? F.medium : F.semi, fontSize: 14, lineHeight: 19 }}>{name(BY_ID[id])}</T>
                       </Press>
                     ))}
@@ -133,30 +126,7 @@ export default function Today() {
           <>
             {now && big(now, 1)}
             {now && rest.length > 0 && <T v="label" style={{ marginTop: 4 }}>{t('Rest of the day')}</T>}
-            {rest.map((slot, si) => {
-              if (openSlot === slot) return big(slot, 0);
-              const meal = day[slot].filter((id) => BY_ID[id]);
-              const isDone = !!done[`${date}:${slot}`];
-              return (
-                <Rise key={slot} i={si + 2}>
-                  <Press label={`${t(SLOT_EN[slot])} · ${SLOT_TIME[slot]}`} onPress={() => setOpenSlot(slot)} style={[st.slim, isDone && st.mealDone]}>
-                    <Row style={{ gap: 0 }}>
-                      {meal.slice(0, 3).map((id, n) => (
-                        <View key={`${id}-${n}`} style={[st.mini, { marginLeft: n ? -14 : 0, zIndex: 5 - n }]}><DishPhoto recipe={BY_ID[id]} height={38} radius={19} /></View>
-                      ))}
-                      {!meal.length && <View style={[st.mini, st.plus]}><Icon name="plus" size={16} color={C.green} /></View>}
-                    </Row>
-                    <View style={{ flex: 1 }}>
-                      <T style={{ fontFamily: F.semi, fontSize: 17, lineHeight: 22 }}>{t(SLOT_EN[slot])} · {SLOT_TIME[slot]}</T>
-                      <T v="sub">{meal.length ? `${meal.length} ${t(meal.length === 1 ? 'dish' : 'dishes')}` : t('Add a dish')}</T>
-                    </View>
-                    {isDone ? (
-                      <View style={[st.badge, { backgroundColor: C.tint }]}><Icon name="check" size={12} color={C.green} weight="bold" /><T style={[st.badgeText, { color: C.green }]}>{t('Cooked')}</T></View>
-                    ) : <Icon name="next" color={C.text} />}
-                  </Press>
-                </Rise>
-              );
-            })}
+            {rest.map((slot, si) => big(slot, si + 2))}
           </>
         );
       })()}
@@ -236,8 +206,6 @@ export default function Today() {
 
 const st = StyleSheet.create({
   familyChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, minHeight: 36, marginBottom: 6, borderRadius: 999, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
-  slim: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 14, paddingVertical: 12, borderRadius: R.xl, backgroundColor: C.card, borderWidth: 1, borderColor: C.border },
-  mini: { width: 42, height: 42, borderRadius: 21, padding: 2, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.ground, borderWidth: 1, borderColor: C.border },
   seg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#DDE3D8' },
   meal: { backgroundColor: C.card, borderRadius: R.xl, borderCurve: 'continuous', padding: 16, borderWidth: 1, borderColor: C.border },

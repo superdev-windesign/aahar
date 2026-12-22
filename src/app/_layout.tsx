@@ -66,6 +66,7 @@ export default function Layout() {
         <Stack.Screen name="cook/recipe" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
         <Stack.Screen name="cook/day" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
         <Stack.Screen name="occasion" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+        <Stack.Screen name="meal" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
         <Stack.Screen name="health" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
         <Stack.Screen name="pantry" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
         <Stack.Screen name="swap" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical', animationDuration: 340 }} />

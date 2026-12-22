@@ -8,6 +8,8 @@ import { useDishName, useT } from '../lib/i18n';
 import { recipeNutrition } from '../lib/nutrition';
 import { allowed, isNonVeg } from '../lib/planner';
 import { useStore } from '../lib/store';
+import { nextSlot, SLOT_EN, SLOT_TIME } from '../lib/actions';
+import { DAYS, DAYS_HI } from '../lib/dates';
 import { C, F, LIFT, R } from '../theme';
 import { DishPhoto } from '../ui/Dish';
 import { Empty, Icon, Mark, Press, Rise, Row, Screen, T, type IconName } from '../ui/kit';
@@ -37,6 +39,8 @@ export default function Feed() {
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(false);
   const [shelf, setShelf] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const lang = useStore((s) => s.lang);
   const pickFilter = (l: string) => { if (l !== filter) haptic.select(); setFilter(l); };
   const [week] = useState(() => Math.floor(Date.now() / 6.048e8));
   const fits = (r: Recipe) => (NEW_IDS.has(r.id) || (r.role !== 'staple' && r.role !== 'side')) && [0, 1, 2, 3, 4, 5, 6].some((d) => allowed(r, prefs, d));
@@ -56,6 +60,15 @@ export default function Feed() {
   const found = words.length ? ALL_RECIPES.filter((r) => fits(r) && words.every((w) => hay(r).includes(w))) : [];
   const shelves = SHELVES.map(([l, icon, test], k) => ({ l, icon, all: ALL_RECIPES.filter((r) => fits(r) && test(r)), k })).filter((x) => x.all.length > 0);
   const openShelf = shelves.find((x) => x.l === shelf);
+  const KEY = ['paneer', 'chana', 'rajma', 'potato', 'moong', 'egg', 'chicken', 'palak', 'bhindi', 'gobi', 'mushroom', 'toor'];
+  const count = (i: string) => plan.flatMap((d) => Object.values(d).flat()).filter((id) => ALL_RECIPES.find((r) => r.id === id)?.items.some(([x]) => x === i)).length;
+  const love = KEY.filter((i) => ING[i]).map((i) => [i, count(i)] as const).sort((a, b) => b[1] - a[1]).find(([i]) => ALL_RECIPES.some((r) => fits(r) && r.items.some(([x]) => x === i)))?.[0] ?? 'paneer';
+  const loved = pick(ALL_RECIPES.filter((r) => fits(r) && r.id !== hero?.id && r.items.some(([x]) => x === love)), 8, 2);
+  const now = new Date();
+  const slot = nextSlot();
+  const hrs = Math.max(0, Number(SLOT_TIME[slot].split(':')[0]) + (slot === 'breakfast' ? 0 : 12) - now.getHours());
+  const when = slot === 'breakfast' ? t('this morning') : slot === 'lunch' ? t('for lunch') : t('tonight');
+  const day = (lang === 'hi' ? DAYS_HI : DAYS)[(now.getDay() + 6) % 7];
   const stats = (r: Recipe) => { const n = recipeNutrition(r); return `${Math.round(n.kcal)} kcal · ${Math.round(n.p)} g ${t('protein')}`; };
 
   const row = (r: Recipe, i: number) => (
@@ -98,11 +111,21 @@ export default function Feed() {
   );
 
   return (
-    <Screen key="feed" tabs title={t('Discover')} kicker={t('New picks every week')}>
+    <Screen key="feed" tabs>
+      <Row style={{ alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <T v="label">{day} · {t(SLOT_EN[slot]).toLowerCase()} {hrs > 0 ? `${t('in')} ${hrs} ${t(hrs === 1 ? 'hour' : 'hours')}` : t('now')}</T>
+          <T style={{ fontFamily: F.head, fontSize: 32, lineHeight: 38 }}>{t("What's cooking")} {when}?</T>
+        </View>
+        <Press label={searching ? t('Close search') : t('Search dishes')} onPress={() => { haptic.select(); setSearching(!searching); if (searching) setQ(''); }} style={st.searchBtn}>
+          <Icon name={searching ? 'close' : 'search'} size={20} color={C.text} />
+        </Press>
+      </Row>
+      {searching && (
       <Row style={{ gap: 4 }}>
         <View style={[st.search, focus && st.searchOn]}>
           <Icon name="search" size={18} color={C.sub} />
-          <TextInput value={q} onChangeText={setQ} placeholder={t('Search dishes or ingredients')} placeholderTextColor="#8A978E"
+          <TextInput value={q} autoFocus onChangeText={setQ} placeholder={t('Search dishes or ingredients')} placeholderTextColor="#8A978E"
             accessibilityLabel={t('Search dishes or ingredients')} returnKeyType="search" enablesReturnKeyAutomatically autoCorrect={false}
             autoCapitalize="none" clearButtonMode="never" onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
             maxFontSizeMultiplier={1.4} style={st.input} />
@@ -114,11 +137,68 @@ export default function Feed() {
           <T style={{ color: C.green, fontSize: 16 }}>{t('Cancel')}</T>
         </Pressable> : null}
       </Row>
+      )}
       {words.length > 0 ? <>
         <T v="sub">{found.length} {t(found.length === 1 ? 'dish found' : 'dishes found')}</T>
         {found.length === 0 && <Empty icon="search" title={`${t('No dish matches')} "${q.trim()}"`} hint={t('Try a dish name like poha, or an ingredient like paneer.')} action={t('Clear search')} onAction={() => setQ('')} />}
         {found.map(row)}
       </> : <>
+
+      {!hero && <Empty icon="search" title={t('Nothing matches this filter with your food choices.')} action={t('Show all')} onAction={() => pickFilter('For you')} />}
+
+      {hero && (
+        <Rise>
+          <View style={st.hero}>
+            <Press onPress={() => open(hero)} label={name(hero)}>
+              <DishPhoto recipe={hero} height={300} />
+              <View style={st.shade} />
+            </Press>
+            <View pointerEvents="none" style={st.pick}><T style={{ fontFamily: F.semi, fontSize: 13, color: C.turmericText }}>★ {t("Chef's pick today")}</T></View>
+            <View style={st.heroText} pointerEvents="box-none">
+              <T style={{ fontFamily: F.head, fontSize: 32, lineHeight: 38, color: '#FFFFFF' }}>{name(hero)}</T>
+              <T style={{ color: '#F1F3F1', fontSize: 14, lineHeight: 20 }}><T style={{ color: '#F1F3F1', fontSize: 14, textTransform: 'capitalize' }}>{hero.cuisine}</T> · {stats(hero)} · {hero.time} min</T>
+              <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>{addBtn(hero, true)}</View>
+            </View>
+          </View>
+        </Rise>
+      )}
+
+      {filter === 'For you' && loved.length > 0 && (
+        <>
+          <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
+            <T v="h2" style={{ marginTop: 0, flex: 1 }} numberOfLines={1}>{t('Because you love')} {(lang === 'hi' ? ING[love].hi : ING[love].name).toLowerCase()}</T>
+            <Pressable accessibilityRole="button" onPress={() => { haptic.select(); setQ(ING[love].name); setSearching(true); }} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <T style={{ color: C.green, fontFamily: F.semi }}>{t('See all')}</T>
+            </Pressable>
+          </Row>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={186} decelerationRate="fast" style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 20 }}>
+            {loved.map((r) => (
+              <Press key={r.id} onPress={() => open(r)} label={name(r)} style={{ width: 172 }}>
+                <DishPhoto recipe={r} height={128} radius={18} />
+                <T numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 16, lineHeight: 22, marginTop: 8 }}>{name(r)}</T>
+                <T v="sub" style={{ fontSize: 14 }}>{r.time} min</T>
+              </Press>
+            ))}
+          </ScrollView>
+        </>
+      )}
+
+      {filter === 'For you' && quick.length > 0 && (
+        <>
+          <Row style={{ gap: 8, marginTop: 8 }}><Icon name="bolt" size={24} color="#F0703A" weight="fill" /><T v="h2" style={{ marginTop: 0 }}>{t('Ready in 20 minutes')}</T></Row>
+          {quick.slice(0, 3).map((r) => (
+            <Press key={r.id} onPress={() => open(r)} label={name(r)} style={st.quick}>
+              <View style={{ width: 64 }}><DishPhoto recipe={r} height={64} radius={14} /></View>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: F.semi, fontSize: 16, lineHeight: 22 }}>{name(r)}</T>
+                <T v="sub" style={{ fontSize: 13 }}>{r.time} min · {Math.round(recipeNutrition(r).p)} g {t('protein')}</T>
+              </View>
+              <Icon name="next" size={18} color={C.sub} />
+            </Press>
+          ))}
+        </>
+      )}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
         {FILTERS.map(([l, e]) => {
           const on = filter === l;
@@ -130,25 +210,6 @@ export default function Feed() {
           );
         })}
       </ScrollView>
-
-      {!hero && <Empty icon="search" title={t('Nothing matches this filter with your food choices.')} action={t('Show all')} onAction={() => pickFilter('For you')} />}
-
-      {hero && (
-        <Rise>
-          <View style={st.hero}>
-            <Press onPress={() => open(hero)} label={name(hero)}>
-              <DishPhoto recipe={hero} height={260} />
-              <View style={st.shade} />
-              <View style={st.heroText}>
-                <View style={[st.badge, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}><Icon name="star" size={12} color={C.green} weight="fill" /><T style={{ fontFamily: F.semi, fontSize: 11, color: C.green, letterSpacing: 0.5 }}>{t('Pick of the week').toUpperCase()}</T></View>
-                <T style={{ fontFamily: F.head, fontSize: 28, lineHeight: 34, color: '#FFFFFF' }}>{name(hero)}</T>
-                <T style={{ color: '#F1F3F1', fontSize: 13, lineHeight: 18, textTransform: 'capitalize' }}>{hero.cuisine} · {stats(hero)}</T>
-              </View>
-            </Press>
-            <View style={{ position: 'absolute', right: 14, top: 14 }}>{addBtn(hero, true)}</View>
-          </View>
-        </Rise>
-      )}
 
       {filter === 'For you' && fresh.length > 0 && (
         <>
@@ -170,21 +231,6 @@ export default function Feed() {
         </>
       )}
 
-      {filter === 'For you' && quick.length > 0 && (
-        <>
-          <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
-            <Row style={{ gap: 8 }}><Icon name="bolt" size={22} color={C.turmeric} weight="fill" /><T v="h2" style={{ marginTop: 0 }}>{t('Quick, under 20 min')}</T></Row>
-          </Row>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={162} decelerationRate="fast" style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
-            {quick.map((r) => (
-              <Press key={r.id} onPress={() => open(r)} label={name(r)} style={st.mini}>
-                <DishPhoto recipe={r} height={110} radius={14} />
-                <T numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 14, lineHeight: 19, marginTop: 8 }}>{name(r)}</T>
-              </Press>
-            ))}
-          </ScrollView>
-        </>
-      )}
 
       {filter === 'For you' ? shelves.map(({ l, icon, all, k }) => (
         <View key={l} style={{ gap: 10, marginTop: 6 }}>
@@ -223,8 +269,11 @@ const st = StyleSheet.create({
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderCurve: 'continuous', backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.chipBorder },
   chipOn: { backgroundColor: C.text, borderColor: C.text },
-  hero: { borderRadius: R.xl + 4, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: C.text },
-  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150, backgroundColor: 'rgba(16,32,22,0.55)', boxShadow: '0 -40px 40px rgba(16,32,22,0.35)' },
+  searchBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  pick: { position: 'absolute', left: 16, top: 16, backgroundColor: C.turmericTint, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5 },
+  quick: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 20, padding: 10, borderWidth: 1, borderColor: C.border },
+  hero: { borderRadius: 28, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: C.text },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 190, backgroundColor: 'rgba(16,32,22,0.55)', boxShadow: '0 -40px 40px rgba(16,32,22,0.35)' },
   heroText: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 4 },
   badge: { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginBottom: 4 },
   add: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.green, justifyContent: 'center' },

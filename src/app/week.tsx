@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { BY_ID } from '../data/recipes';
 import { SLOT_EN, SLOT_TIME } from '../lib/actions';
-import { dishesNutrition } from '../lib/nutrition';
 import { addDays, DAYS, MONTHS, mondayOf } from '../lib/dates';
 import { cannotGo, swapMeals, type Spot } from '../lib/drag';
 import { holdBox, holdPick, replaceDish, type HoldBox } from '../lib/hold';
@@ -239,7 +238,7 @@ export default function Week() {
           <Animated.View style={{ alignItems: 'center', gap: 4, opacity: enter.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 0, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
             <T v="label" style={{ color: C.turmericText }}>{t('Adding to your week')}</T>
             <T style={{ fontFamily: F.head, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{name(adding)}</T>
-            <T v="sub" style={{ textAlign: 'center' }}>{adding.cuisine.charAt(0).toUpperCase() + adding.cuisine.slice(1)} · {Math.round(dishesNutrition([adding.id]).kcal)} kcal · {Math.round(dishesNutrition([adding.id]).p)} g {t('protein')}</T>
+            <T v="sub" style={{ textAlign: 'center' }}>{adding.cuisine.charAt(0).toUpperCase() + adding.cuisine.slice(1)}</T>
           </Animated.View>
           <Animated.View style={[s.pickHint, { opacity: enter.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 0, 1] }) }]}>
             <Animated.View style={{ transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [-2, 3] }) }] }}>
@@ -247,8 +246,6 @@ export default function Week() {
             </Animated.View>
             <T style={{ fontFamily: F.semi, fontSize: 14, color: C.green }}>{t('Tap the dish you would like to swap')}</T>
           </Animated.View>
-          <T v="sub" style={{ fontSize: 12, textAlign: 'center' }}>{t('Hold a meal to choose which of its dishes to swap.')}</T>
-          <T v="sub" style={{ fontSize: 12, textAlign: 'center' }}>{t('Greyed meals do not fit your food choices.')}</T>
           <View style={s.pickClose}><IconBtn name="close" label={t('Cancel')} onPress={() => router.setParams({ add: '' })} /></View>
         </View>
       ) : (
